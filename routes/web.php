@@ -1,7 +1,7 @@
 <?php
 
-use App\\Http\\Controllers\\AminmartDatabaseLocationController;
-use Illuminate\\Support\\Facades\\Route;
+use App\Http\Controllers\AminmartDatabaseLocationController;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return redirect()->route('aminmart.settings.database');
