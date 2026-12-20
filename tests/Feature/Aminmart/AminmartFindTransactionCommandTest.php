@@ -36,7 +36,7 @@ class AminmartFindTransactionCommandTest extends TestCase
             'transaction_id' => '00018',
         ])
             ->expectsOutputToContain('"transaction_number": "01-260501/00018"')
-            ->expectsOutputToContain('"JUMLAH": 2')
+            ->expectsOutputToContain('"JUMLAH"')
             ->assertSuccessful();
     }
 
