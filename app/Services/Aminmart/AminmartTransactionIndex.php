@@ -25,7 +25,8 @@ class AminmartTransactionIndex
     public function findOffsets(
         string $table,
         array $schema,
-        string $transactionId
+        string $transactionId,
+        string $transactionDate
     ): array {
         $indexDirectory = $this->ensureIndex($table, $schema);
         $bucketPath = $indexDirectory
@@ -64,9 +65,22 @@ class AminmartTransactionIndex
                     );
                 }
 
-                if (str_ends_with($entry[0], $suffix)) {
-                    $matches[$entry[0]][] = $entry[1];
+                if (! str_ends_with($entry[0], $suffix)) {
+                    continue;
                 }
+
+                if (
+                    preg_match(
+                        '/-([0-9]{6})\\/[0-9]+$/D',
+                        $entry[0],
+                        $dateMatches
+                    ) !== 1
+                    || $dateMatches[1] !== $transactionDate
+                ) {
+                    continue;
+                }
+
+                $matches[$entry[0]][] = $entry[1];
             }
         } finally {
             fclose($stream);
