@@ -15,7 +15,7 @@ The first development stage establishes a safe, read-only boundary around the or
 
 The connector now includes a read-only parser for the legacy MySQL \`.frm\` table definition. It extracts column names, MySQL type codes, declared lengths, logical record positions, and selected field flags.
 
-The connector also includes a read-only dynamic-record scanner for complete, single-block MyISAM records. It reads each physical block header and returns the raw packed payload. Deleted blocks are skipped, while fragmented records are rejected explicitly. The payload is not yet decoded into column values.
+The connector also includes a read-only dynamic-record scanner for complete, single-block MyISAM records. It reads each physical block header and returns the raw packed payload. Deleted blocks are skipped, while fragmented records are rejected explicitly. A schema-aware packed-row decoder now converts the verified `NEWDATE`, `VARCHAR`, `DOUBLE`, and `INT` fields into column values. These components have been checked against offline records from the supplied archive; the Laravel/XAMPP test run is still pending.
 
 ## Requirements
 
