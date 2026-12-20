@@ -131,43 +131,64 @@ class AminmartTransactionIndex
             . DIRECTORY_SEPARATOR
             . $table . '-' . $fingerprintHash;
 
-        if ($this->isValidIndex($finalDirectory, $sourceFingerprint)) {
-            return $finalDirectory;
-        }
-
-        $this->removeDirectory($finalDirectory);
-
-        $temporaryDirectory = $resolvedRoot
+        $lockPath = $resolvedRoot
             . DIRECTORY_SEPARATOR
-            . '.tmp-' . bin2hex(random_bytes(8));
+            . $table . '.lock';
 
-        if (! mkdir($temporaryDirectory, 0775, true)) {
+        $lockStream = fopen($lockPath, 'c');
+
+        if ($lockStream === false || ! flock($lockStream, LOCK_EX)) {
+            if (is_resource($lockStream)) {
+                fclose($lockStream);
+            }
+
             throw new RuntimeException(
-                'Unable to create a temporary Aminmart index directory.'
+                'Unable to lock the Aminmart transaction index for building.'
             );
         }
 
         try {
-            $this->buildIndex(
-                $table,
-                $schema,
-                $dataPath,
-                $sourceFingerprint,
-                $temporaryDirectory
-            );
+            if ($this->isValidIndex($finalDirectory, $sourceFingerprint)) {
+                return $finalDirectory;
+            }
 
-            if (! rename($temporaryDirectory, $finalDirectory)) {
+            $this->removeDirectory($finalDirectory);
+
+            $temporaryDirectory = $resolvedRoot
+                . DIRECTORY_SEPARATOR
+                . '.tmp-' . bin2hex(random_bytes(8));
+
+            if (! mkdir($temporaryDirectory, 0775, true)) {
                 throw new RuntimeException(
-                    'Unable to publish the completed Aminmart transaction index.'
+                    'Unable to create a temporary Aminmart index directory.'
                 );
             }
-        } catch (Throwable $exception) {
-            $this->removeDirectory($temporaryDirectory);
 
-            throw $exception;
+            try {
+                $this->buildIndex(
+                    $table,
+                    $schema,
+                    $dataPath,
+                    $sourceFingerprint,
+                    $temporaryDirectory
+                );
+
+                if (! rename($temporaryDirectory, $finalDirectory)) {
+                    throw new RuntimeException(
+                        'Unable to publish the completed Aminmart transaction index.'
+                    );
+                }
+            } catch (Throwable $exception) {
+                $this->removeDirectory($temporaryDirectory);
+
+                throw $exception;
+            }
+
+            return $finalDirectory;
+        } finally {
+            flock($lockStream, LOCK_UN);
+            fclose($lockStream);
         }
-
-        return $finalDirectory;
     }
 
     /**
@@ -380,6 +401,12 @@ class AminmartTransactionIndex
 
     private function removeDirectory(string $directory): void
     {
+        if (is_link($directory)) {
+            unlink($directory);
+
+            return;
+        }
+
         if (! is_dir($directory)) {
             return;
         }
