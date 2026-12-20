@@ -15,7 +15,7 @@ The first development stage establishes a safe, read-only boundary around the or
 
 The connector now includes a read-only parser for the legacy MySQL \`.frm\` table definition. It extracts column names, MySQL type codes, declared lengths, logical record positions, and selected field flags.
 
-The connector also includes a read-only dynamic-record scanner for complete, single-block MyISAM records. It reads each physical block header and returns the raw packed payload. Deleted blocks are skipped, while fragmented records are rejected explicitly. A schema-aware packed-row decoder now converts the verified `NEWDATE`, `VARCHAR`, `DOUBLE`, and `INT` fields into column values. These components have been checked against offline records from the supplied archive; the Laravel/XAMPP test run is still pending.
+The connector also includes a read-only dynamic-record scanner for complete, single-block MyISAM records. It reads each physical block header and returns the raw packed payload. Deleted blocks are skipped, while fragmented records are rejected explicitly. A schema-aware packed-row decoder now converts the verified `NEWDATE`, `VARCHAR`, `DOUBLE`, and `INT` fields into column values. A transaction finder now searches the decoded `F_JUAL` suffix and groups matching product rows by their complete POS transaction number. This avoids merging different full transaction numbers that happen to share the same numeric suffix. The scanner, decoder, and finder have passed their Laravel/XAMPP tests.
 
 ## Requirements
 
@@ -63,6 +63,10 @@ The tests use temporary files and do not require access to a live POS database.
 - A live POS database may be changing while the connector reads it. Consistent live-read behavior has not yet been established.
 - Validate parser behavior against offline copies before using a live POS directory.
 - The FRM logical \`record_position\` is metadata for MySQL's row layout; it must not be treated as a direct physical byte offset in \`.MYD\`.
+
+## Transaction finder behavior
+
+The current finder accepts the numeric `trx_id` and matches it against the suffix after the final slash in `F_JUAL`. It returns separate groups for each complete POS transaction number, with the decoded product rows inside each group. It does not yet apply `unit_id`, `mesin_id`, or `kasir_id`, because those mappings have not been confirmed. The current implementation scans the data file sequentially; an index/cache strategy is still needed before treating it as a low-latency production lookup.
 
 ## Current transaction lookup contract
 
