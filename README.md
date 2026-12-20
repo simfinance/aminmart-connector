@@ -15,7 +15,7 @@ The first development stage establishes a safe, read-only boundary around the or
 
 The connector now includes a read-only parser for the legacy MySQL \`.frm\` table definition. It extracts column names, MySQL type codes, declared lengths, logical record positions, and selected field flags.
 
-The \`.frm\` parser is only the metadata stage. It does not yet decode physical rows from \`.MYD\`; MyISAM dynamic-row packing must be implemented and validated separately before transaction lookup is enabled.
+The connector also includes a read-only dynamic-record scanner for complete, single-block MyISAM records. It reads each physical block header and returns the raw packed payload. Deleted blocks are skipped, while fragmented records are rejected explicitly. The payload is not yet decoded into column values.
 
 ## Requirements
 
