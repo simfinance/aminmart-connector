@@ -35,8 +35,8 @@ class AminmartFindTransactionCommandTest extends TestCase
         $this->artisan('aminmart:transaction', [
             'transaction_id' => '00018',
         ])
-            ->expectsOutputToContain('"transaction_number": "01-260501/00018"')
-            ->expectsOutputToContain('"JUMLAH"')
+            ->expectsOutputToContain('01-260501/00018')
+            ->expectsOutputToContain('SUKRO OVEN 25GR RASA BAWANG')
             ->assertSuccessful();
     }
 
