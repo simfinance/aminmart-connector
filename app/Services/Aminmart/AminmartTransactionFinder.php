@@ -2,6 +2,7 @@
 
 namespace App\Services\Aminmart;
 
+use DateTimeImmutable;
 use InvalidArgumentException;
 
 class AminmartTransactionFinder
@@ -15,10 +16,10 @@ class AminmartTransactionFinder
     }
 
     /**
-     * Find transaction rows by the numeric suffix of the POS F_JUAL value.
+     * Find transaction rows by transaction date and numeric F_JUAL suffix.
      *
-     * The first lookup builds a sidecar index from a sequential read. Later
-     * lookups read one index bucket and seek directly to matching data rows.
+     * The transaction date is matched against the YYMMDD segment embedded
+     * in the POS F_JUAL value.
      *
      * @return array{
      *     transaction_count: int,
@@ -29,9 +30,12 @@ class AminmartTransactionFinder
      *     }>
      * }
      */
-    public function findByTransactionId(string $transactionId): array
-    {
+    public function findByTransactionId(
+        string $transactionId,
+        string $transactionDate
+    ): array {
         $transactionId = trim($transactionId);
+        $transactionDate = trim($transactionDate);
 
         if (
             $transactionId === ''
@@ -42,11 +46,35 @@ class AminmartTransactionFinder
             );
         }
 
+        $date = DateTimeImmutable::createFromFormat(
+            '!Y-m-d',
+            $transactionDate
+        );
+
+        $dateErrors = DateTimeImmutable::getLastErrors();
+
+        if (
+            $date === false
+            || (
+                $dateErrors !== false
+                && (
+                    $dateErrors['warning_count'] > 0
+                    || $dateErrors['error_count'] > 0
+                )
+            )
+            || $date->format('Y-m-d') !== $transactionDate
+        ) {
+            throw new InvalidArgumentException(
+                'Transaction date must use the YYYY-MM-DD format and be a valid date.'
+            );
+        }
+
         $schema = $this->definitionReader->read('djual');
         $offsetsByTransaction = $this->transactionIndex->findOffsets(
             'djual',
             $schema,
-            $transactionId
+            $transactionId,
+            $date->format('ymd')
         );
 
         $transactions = [];
