@@ -3,6 +3,7 @@
 namespace Tests\Feature\Aminmart;
 
 use App\Services\Aminmart\AminmartTransactionFinder;
+use App\Services\Aminmart\AminmartTransactionIndex;
 use App\Services\Aminmart\MyisamDynamicRecordReader;
 use App\Services\Aminmart\MyisamFrmDefinitionReader;
 use App\Services\Aminmart\MyisamPackedRowDecoder;
@@ -25,15 +26,24 @@ class AminmartTransactionFinderTest extends TestCase
             ->with('djual')
             ->andReturn($schema);
 
-        $recordReader = $this->mock(MyisamDynamicRecordReader::class);
-        $recordReader->shouldReceive('scan')
+        $transactionIndex = $this->mock(AminmartTransactionIndex::class);
+        $transactionIndex->shouldReceive('findOffsets')
             ->once()
-            ->with('djual')
-            ->andReturn($this->records([
-                'row-1',
-                'row-2',
-                'row-3',
-            ]));
+            ->with('djual', $schema, '00018')
+            ->andReturn([
+                '01-260501/00018' => [100, 200],
+            ]);
+
+        $recordReader = $this->mock(MyisamDynamicRecordReader::class);
+        $recordReader->shouldReceive('readAtOffset')
+            ->once()
+            ->with('djual', 100)
+            ->andReturn(['payload' => 'row-1']);
+
+        $recordReader->shouldReceive('readAtOffset')
+            ->once()
+            ->with('djual', 200)
+            ->andReturn(['payload' => 'row-2']);
 
         $rowDecoder = $this->mock(MyisamPackedRowDecoder::class);
         $rowDecoder->shouldReceive('decode')
@@ -53,16 +63,6 @@ class AminmartTransactionFinderTest extends TestCase
                 'F_JUAL' => '01-260501/00018',
                 'KODE_BRG' => '1370360',
                 'NAMA_BRG' => 'TEH BANDULAN 160ML MELATI',
-                'JUMLAH' => 1.0,
-            ]);
-
-        $rowDecoder->shouldReceive('decode')
-            ->once()
-            ->with($schema, 'row-3')
-            ->andReturn([
-                'F_JUAL' => '02-260501/00019',
-                'KODE_BRG' => 'OTHER',
-                'NAMA_BRG' => 'OTHER PRODUCT',
                 'JUMLAH' => 1.0,
             ]);
 
@@ -96,14 +96,25 @@ class AminmartTransactionFinderTest extends TestCase
             ->with('djual')
             ->andReturn($schema);
 
-        $recordReader = $this->mock(MyisamDynamicRecordReader::class);
-        $recordReader->shouldReceive('scan')
+        $transactionIndex = $this->mock(AminmartTransactionIndex::class);
+        $transactionIndex->shouldReceive('findOffsets')
             ->once()
-            ->with('djual')
-            ->andReturn($this->records([
-                'row-1',
-                'row-2',
-            ]));
+            ->with('djual', $schema, '00018')
+            ->andReturn([
+                '01-260501/00018' => [100],
+                '02-260502/00018' => [200],
+            ]);
+
+        $recordReader = $this->mock(MyisamDynamicRecordReader::class);
+        $recordReader->shouldReceive('readAtOffset')
+            ->once()
+            ->with('djual', 100)
+            ->andReturn(['payload' => 'row-1']);
+
+        $recordReader->shouldReceive('readAtOffset')
+            ->once()
+            ->with('djual', 200)
+            ->andReturn(['payload' => 'row-2']);
 
         $rowDecoder = $this->mock(MyisamPackedRowDecoder::class);
         $rowDecoder->shouldReceive('decode')
@@ -126,23 +137,38 @@ class AminmartTransactionFinderTest extends TestCase
         );
     }
 
+    public function test_it_returns_no_transactions_when_the_index_has_no_match(): void
+    {
+        $schema = [
+            'table' => 'djual',
+            'column_count' => 1,
+            'columns' => [],
+        ];
+
+        $definitionReader = $this->mock(MyisamFrmDefinitionReader::class);
+        $definitionReader->shouldReceive('read')
+            ->once()
+            ->with('djual')
+            ->andReturn($schema);
+
+        $transactionIndex = $this->mock(AminmartTransactionIndex::class);
+        $transactionIndex->shouldReceive('findOffsets')
+            ->once()
+            ->with('djual', $schema, '99999')
+            ->andReturn([]);
+
+        $result = app(AminmartTransactionFinder::class)
+            ->findByTransactionId('99999');
+
+        $this->assertSame(0, $result['transaction_count']);
+        $this->assertSame([], $result['transactions']);
+    }
+
     public function test_it_rejects_a_non_numeric_transaction_id(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
         app(AminmartTransactionFinder::class)
             ->findByTransactionId('18/2026');
-    }
-
-    private function records(array $payloads): \Generator
-    {
-        foreach ($payloads as $index => $payload) {
-            yield [
-                'offset' => $index,
-                'block_type' => 3,
-                'record_length' => strlen($payload),
-                'payload' => $payload,
-            ];
-        }
     }
 }
