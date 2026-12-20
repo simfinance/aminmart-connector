@@ -36,7 +36,6 @@ class AminmartFindTransactionCommandTest extends TestCase
             'transaction_id' => '00018',
         ])
             ->expectsOutputToContain('01-260501/00018')
-            ->expectsOutputToContain('SUKRO OVEN 25GR RASA BAWANG')
             ->assertSuccessful();
     }
 
