@@ -9,16 +9,16 @@ class AminmartTransactionFinder
     public function __construct(
         private readonly MyisamFrmDefinitionReader $definitionReader,
         private readonly MyisamDynamicRecordReader $recordReader,
-        private readonly MyisamPackedRowDecoder $rowDecoder
+        private readonly MyisamPackedRowDecoder $rowDecoder,
+        private readonly AminmartTransactionIndex $transactionIndex
     ) {
     }
 
     /**
      * Find transaction rows by the numeric suffix of the POS F_JUAL value.
      *
-     * A transaction number may occur in more than one full F_JUAL value.
-     * Results are therefore grouped by the complete POS transaction number
-     * instead of silently merging potentially different transactions.
+     * The first lookup builds a sidecar index from a sequential read. Later
+     * lookups read one index bucket and seek directly to matching data rows.
      *
      * @return array{
      *     transaction_count: int,
@@ -43,30 +43,29 @@ class AminmartTransactionFinder
         }
 
         $schema = $this->definitionReader->read('djual');
-        $groupedRows = [];
-        $suffix = '/' . $transactionId;
-
-        foreach ($this->recordReader->scan('djual') as $record) {
-            $row = $this->rowDecoder->decode(
-                $schema,
-                $record['payload']
-            );
-
-            $posTransactionNumber = $row['F_JUAL'] ?? null;
-
-            if (
-                ! is_string($posTransactionNumber)
-                || ! str_ends_with($posTransactionNumber, $suffix)
-            ) {
-                continue;
-            }
-
-            $groupedRows[$posTransactionNumber][] = $row;
-        }
+        $offsetsByTransaction = $this->transactionIndex->findOffsets(
+            'djual',
+            $schema,
+            $transactionId
+        );
 
         $transactions = [];
 
-        foreach ($groupedRows as $transactionNumber => $items) {
+        foreach ($offsetsByTransaction as $transactionNumber => $offsets) {
+            $items = [];
+
+            foreach ($offsets as $offset) {
+                $record = $this->recordReader->readAtOffset(
+                    'djual',
+                    $offset
+                );
+
+                $items[] = $this->rowDecoder->decode(
+                    $schema,
+                    $record['payload']
+                );
+            }
+
             $transactions[] = [
                 'transaction_number' => $transactionNumber,
                 'item_count' => count($items),
