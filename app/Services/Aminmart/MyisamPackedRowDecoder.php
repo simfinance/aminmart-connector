@@ -232,7 +232,7 @@ class MyisamPackedRowDecoder
             );
         }
 
-        $packedDate = unpack('Vvalue', $rawValue . "\\x00")['value'];
+        $packedDate = unpack('Vvalue', $rawValue . "\x00")['value'];
         $day = $packedDate & 31;
         $month = ($packedDate >> 5) & 15;
         $year = $packedDate >> 9;
