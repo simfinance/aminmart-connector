@@ -126,11 +126,6 @@ class AminmartTransactionIndex
             );
         }
 
-        $fingerprintHash = hash('sha256', $sourceFingerprint);
-        $finalDirectory = $resolvedRoot
-            . DIRECTORY_SEPARATOR
-            . $table . '-' . $fingerprintHash;
-
         $lockPath = $resolvedRoot
             . DIRECTORY_SEPARATOR
             . $table . '.lock';
@@ -148,6 +143,13 @@ class AminmartTransactionIndex
         }
 
         try {
+            clearstatcache(true, $dataPath);
+            $sourceFingerprint = $this->getSourceFingerprint($dataPath, $schema);
+            $fingerprintHash = hash('sha256', $sourceFingerprint);
+            $finalDirectory = $resolvedRoot
+                . DIRECTORY_SEPARATOR
+                . $table . '-' . $fingerprintHash;
+
             if ($this->isValidIndex($finalDirectory, $sourceFingerprint)) {
                 return $finalDirectory;
             }
