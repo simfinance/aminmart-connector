@@ -317,9 +317,9 @@
                     <h2>Status lokasi aktif</h2>
 
                     @if ($inspection)
-                        <span class="status-badge">VALID</span>
+                        <span class="status-badge">FILE CHECK OK</span>
                     @else
-                        <span class="status-badge invalid">BELUM VALID</span>
+                        <span class="status-badge invalid">FILE BELUM SIAP</span>
                     @endif
                 </div>
 
