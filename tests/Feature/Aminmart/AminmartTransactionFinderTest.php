@@ -29,7 +29,7 @@ class AminmartTransactionFinderTest extends TestCase
         $transactionIndex = $this->mock(AminmartTransactionIndex::class);
         $transactionIndex->shouldReceive('findOffsets')
             ->once()
-            ->with('djual', $schema, '00018')
+            ->with('djual', $schema, '00018', '260501')
             ->andReturn([
                 '01-260501/00018' => [100, 200],
             ]);
@@ -67,7 +67,7 @@ class AminmartTransactionFinderTest extends TestCase
             ]);
 
         $result = app(AminmartTransactionFinder::class)
-            ->findByTransactionId('00018');
+            ->findByTransactionId('00018', '2026-05-01');
 
         $this->assertSame(1, $result['transaction_count']);
         $this->assertCount(1, $result['transactions']);
@@ -99,10 +99,10 @@ class AminmartTransactionFinderTest extends TestCase
         $transactionIndex = $this->mock(AminmartTransactionIndex::class);
         $transactionIndex->shouldReceive('findOffsets')
             ->once()
-            ->with('djual', $schema, '00018')
+            ->with('djual', $schema, '00018', '260501')
             ->andReturn([
                 '01-260501/00018' => [100],
-                '02-260502/00018' => [200],
+                '02-260501/00018' => [200],
             ]);
 
         $recordReader = $this->mock(MyisamDynamicRecordReader::class);
@@ -125,14 +125,14 @@ class AminmartTransactionFinderTest extends TestCase
         $rowDecoder->shouldReceive('decode')
             ->once()
             ->with($schema, 'row-2')
-            ->andReturn(['F_JUAL' => '02-260502/00018']);
+            ->andReturn(['F_JUAL' => '02-260501/00018']);
 
         $result = app(AminmartTransactionFinder::class)
-            ->findByTransactionId('00018');
+            ->findByTransactionId('00018', '2026-05-01');
 
         $this->assertSame(2, $result['transaction_count']);
         $this->assertSame(
-            ['01-260501/00018', '02-260502/00018'],
+            ['01-260501/00018', '02-260501/00018'],
             array_column($result['transactions'], 'transaction_number')
         );
     }
@@ -154,7 +154,7 @@ class AminmartTransactionFinderTest extends TestCase
         $transactionIndex = $this->mock(AminmartTransactionIndex::class);
         $transactionIndex->shouldReceive('findOffsets')
             ->once()
-            ->with('djual', $schema, '99999')
+            ->with('djual', $schema, '99999', '260501')
             ->andReturn([]);
 
         $result = app(AminmartTransactionFinder::class)
@@ -169,6 +169,6 @@ class AminmartTransactionFinderTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         app(AminmartTransactionFinder::class)
-            ->findByTransactionId('18/2026');
+            ->findByTransactionId('18/2026', '2026-05-01');
     }
 }
