@@ -15,12 +15,6 @@ class MyisamDynamicRecordReader
     /**
      * Iterate over complete, single-block records in a MyISAM dynamic data file.
      *
-     * The payload is still MyISAM-packed data. It is not a decoded associative
-     * row and must be passed through a schema-aware unpacker before use.
-     *
-     * Block types 1-4 are supported. Deleted blocks (type 0) are skipped.
-     * Fragmented records (block types 5-13) are rejected deliberately.
-     *
      * @return Generator<int, array{
      *     offset: int,
      *     block_type: int,
@@ -77,65 +71,141 @@ class MyisamDynamicRecordReader
                     continue;
                 }
 
-                if (! in_array($blockType, [1, 2, 3, 4], true)) {
-                    throw new RuntimeException(
-                        "MyISAM block type [{$blockType}] at offset [{$offset}] "
-                        . 'is not supported. The record may be fragmented.'
-                    );
-                }
-
-                $recordHeader = $this->readExact(
+                $record = $this->readRecordAfterType(
                     $stream,
-                    $this->recordHeaderRemainderLength($blockType),
-                    $table
+                    $table,
+                    $offset,
+                    $fileSize,
+                    $blockType
                 );
 
-                $recordLength = $this->readRecordLength(
-                    $blockType,
-                    $recordHeader
-                );
+                yield $record;
 
-                $unusedLength = $this->readUnusedLength(
-                    $blockType,
-                    $recordHeader
-                );
-
-                $headerLength = $this->recordHeaderLength($blockType);
-                $blockLength = $recordLength + $unusedLength;
-                $nextOffset = $offset + $headerLength + $blockLength;
-
-                if (
-                    $recordLength <= 0
-                    || $nextOffset <= $offset
-                    || $nextOffset > $fileSize
-                ) {
-                    throw new RuntimeException(
-                        "MyISAM record at offset [{$offset}] has invalid length metadata."
-                    );
-                }
-
-                $payload = $this->readExact(
-                    $stream,
-                    $recordLength,
-                    $table
-                );
-
-                if ($unusedLength > 0) {
-                    $this->readExact($stream, $unusedLength, $table);
-                }
-
-                yield [
-                    'offset' => $offset,
-                    'block_type' => $blockType,
-                    'record_length' => $recordLength,
-                    'payload' => $payload,
-                ];
-
-                $offset = $nextOffset;
+                $offset += $this->recordHeaderLength($blockType)
+                    + $record['record_length']
+                    + $record['unused_length'];
             }
         } finally {
             fclose($stream);
         }
+    }
+
+    /**
+     * Read one complete record at a previously indexed physical file offset.
+     *
+     * @return array{
+     *     offset: int,
+     *     block_type: int,
+     *     record_length: int,
+     *     payload: string
+     * }
+     */
+    public function readAtOffset(string $table, int $offset): array
+    {
+        if ($offset < 0) {
+            throw new RuntimeException('MyISAM record offset cannot be negative.');
+        }
+
+        $inspection = $this->fileReader->inspect($table);
+        $fileSize = $inspection['files']['data']['size'];
+        $stream = fopen($inspection['files']['data']['path'], 'rb');
+
+        if ($stream === false) {
+            throw new RuntimeException(
+                "Unable to open MyISAM data file for table [{$table}]."
+            );
+        }
+
+        try {
+            if ($offset >= $fileSize || fseek($stream, $offset) !== 0) {
+                throw new RuntimeException(
+                    "MyISAM record offset [{$offset}] is outside the data file."
+                );
+            }
+
+            $firstByte = $this->readExact($stream, 1, $table);
+            $blockType = ord($firstByte);
+
+            if (! in_array($blockType, [1, 2, 3, 4], true)) {
+                throw new RuntimeException(
+                    "Indexed MyISAM block at offset [{$offset}] is not a supported complete record."
+                );
+            }
+
+            $record = $this->readRecordAfterType(
+                $stream,
+                $table,
+                $offset,
+                $fileSize,
+                $blockType
+            );
+
+            return [
+                'offset' => $offset,
+                'block_type' => $record['block_type'],
+                'record_length' => $record['record_length'],
+                'payload' => $record['payload'],
+            ];
+        } finally {
+            fclose($stream);
+        }
+    }
+
+    /**
+     * @param resource $stream
+     * @return array{
+     *     block_type: int,
+     *     record_length: int,
+     *     unused_length: int,
+     *     payload: string
+     * }
+     */
+    private function readRecordAfterType(
+        $stream,
+        string $table,
+        int $offset,
+        int $fileSize,
+        int $blockType
+    ): array {
+        if (! in_array($blockType, [1, 2, 3, 4], true)) {
+            throw new RuntimeException(
+                "MyISAM block type [{$blockType}] at offset [{$offset}] is not supported."
+            );
+        }
+
+        $recordHeader = $this->readExact(
+            $stream,
+            $this->recordHeaderRemainderLength($blockType),
+            $table
+        );
+
+        $recordLength = $this->readRecordLength($blockType, $recordHeader);
+        $unusedLength = $this->readUnusedLength($blockType, $recordHeader);
+        $headerLength = $this->recordHeaderLength($blockType);
+        $nextOffset = $offset + $headerLength + $recordLength + $unusedLength;
+
+        if (
+            $recordLength <= 0
+            || $nextOffset <= $offset
+            || $nextOffset > $fileSize
+        ) {
+            throw new RuntimeException(
+                "MyISAM record at offset [{$offset}] has invalid length metadata."
+            );
+        }
+
+        $payload = $this->readExact($stream, $recordLength, $table);
+
+        if ($unusedLength > 0) {
+            $this->readExact($stream, $unusedLength, $table);
+        }
+
+        return [
+            'block_type' => $blockType,
+            'record_length' => $recordLength,
+            'unused_length' => $unusedLength,
+            'payload' => $payload,
+        ];
     }
 
     /**
@@ -175,8 +245,7 @@ class MyisamDynamicRecordReader
     {
         return match ($blockType) {
             1 => 2,
-            2 => 3,
-            3 => 3,
+            2, 3 => 3,
             4 => 4,
         };
     }
@@ -185,26 +254,21 @@ class MyisamDynamicRecordReader
     {
         return match ($blockType) {
             1 => 3,
-            2 => 4,
-            3 => 4,
+            2, 3 => 4,
             4 => 5,
         };
     }
 
-    private function readRecordLength(
-        int $blockType,
-        string $header
-    ): int {
+    private function readRecordLength(int $blockType, string $header): int
+    {
         return match ($blockType) {
             1, 3 => $this->readUInt16BigEndian(substr($header, 0, 2)),
             2, 4 => $this->readUInt24BigEndian(substr($header, 0, 3)),
         };
     }
 
-    private function readUnusedLength(
-        int $blockType,
-        string $header
-    ): int {
+    private function readUnusedLength(int $blockType, string $header): int
+    {
         return match ($blockType) {
             3 => ord($header[2]),
             4 => ord($header[3]),
