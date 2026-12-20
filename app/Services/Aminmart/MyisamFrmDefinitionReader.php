@@ -127,7 +127,7 @@ class MyisamFrmDefinitionReader
         $recordLength = $this->readUInt16($header, 14);
         $keyInfoLength = $this->readUInt16($header, 26);
         $rowFormatCode = ord($header[38]);
-        $mysqlVersionId = $this->readUInt32($header, 46);
+        $mysqlVersionId = $this->readUInt32($header, 49);
 
         if ($ioSize <= 0 || $recordLength <= 0) {
             throw new RuntimeException(
@@ -204,11 +204,12 @@ class MyisamFrmDefinitionReader
 
                 $this->assertRange($definition, $offset, 1);
 
-                while (ord($definition[$offset]) === 0x20) {
-                    $offset++;
-
+                do {
                     $this->assertRange($definition, $offset, 1);
-                }
+
+                    $value = ord($definition[$offset]);
+                    $offset++;
+                } while ($value === 0x20);
 
                 $offset += 2;
             } else {

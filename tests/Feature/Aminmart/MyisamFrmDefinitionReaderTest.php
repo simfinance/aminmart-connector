@@ -143,7 +143,7 @@ class MyisamFrmDefinitionReaderTest extends TestCase
             17
         );
 
-        $this->writeUInt32($definition, 48, 50051);
+        $this->writeUInt32($definition, 51, 50051);
 
         return $definition;
     }
