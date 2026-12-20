@@ -158,7 +158,7 @@ class AminmartTransactionFinderTest extends TestCase
             ->andReturn([]);
 
         $result = app(AminmartTransactionFinder::class)
-            ->findByTransactionId('99999');
+            ->findByTransactionId('99999', '2026-05-01');
 
         $this->assertSame(0, $result['transaction_count']);
         $this->assertSame([], $result['transactions']);
