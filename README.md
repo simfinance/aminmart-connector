@@ -1,59 +1,79 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Aminmart Connector
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A Laravel 12 application for reading cashless sales transactions from Aminmart POS MyISAM files.
 
-## About Laravel
+## Current scope
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+The first development stage establishes a safe, read-only boundary around the original POS database files.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Laravel 12 application.
+- PHP reads MyISAM files directly; no additional MySQL server is required by this connector.
+- The original POS database is treated as a read-only source.
+- The source database directory is configured through the environment.
+- Only explicitly allowlisted tables can be inspected.
+- Initial allowlist: `djual`.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+The MyISAM record parser and transaction lookup are not implemented yet. They will be added only after the file layout and field offsets are validated against the supplied POS samples.
 
-## Learning Laravel
+## Requirements
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+- PHP 8.2 or newer.
+- Composer.
+- PHP extensions required by Laravel, including `fileinfo`, `mbstring`, `openssl`, and `zip`.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Installation
 
-## Laravel Sponsors
+```bash
+composer install
+copy .env.example .env
+php artisan key:generate
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Configure the source directory in `.env`:
 
-### Premium Partners
+```dotenv
+AMINMART_DATABASE_PATH="C:/path/to/aminmart/INVENTORY"
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+The configured directory must contain the MyISAM files for the allowed table, for example:
 
-## Contributing
+- `djual.frm`
+- `djual.MYD`
+- `djual.MYI`
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Do not point this setting to a directory that the connector can write to. The connector opens data files in read-only binary mode.
 
-## Code of Conduct
+## Tests
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Run the test suite:
 
-## Security Vulnerabilities
+```bash
+php artisan test
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+The initial tests use temporary files and do not require access to a live POS database.
 
-## License
+## Safety notes
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- Never modify, rename, delete, or replace original POS database files.
+- Do not store logs, cache, temporary files, or generated files inside the POS database directory.
+- Do not run database repair, optimization, or recovery commands against the POS source.
+- A live POS database may be changing while the connector reads it. Consistent live-read behavior has not yet been established.
+- Validate parser behavior against offline copies before using a live POS directory.
+
+## Current transaction lookup contract
+
+The planned request format is:
+
+```text
+TRANSAKSI CASHLESS|{"trx_id":"00018","unit_id":"005","kasir_id":"S01","mesin_id":"01"}
+```
+
+The eventual response must include transaction identity, customer, product code, product name, quantity, unit, unit price, discount, line subtotal, and transaction total.
+
+Parameter mapping is still under validation:
+
+- `trx_id`: matched against the transaction number in `F_JUAL`.
+- `unit_id`: application-side business-unit identifier; not yet mapped to a POS field.
+- `mesin_id`: suspected to correspond to the prefix in `F_JUAL`; not yet confirmed.
+- `kasir_id`: application-side cashier identifier; its relationship to POS `OPR` is not yet confirmed.
