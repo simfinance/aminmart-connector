@@ -13,7 +13,7 @@ class AminmartFindTransactionCommandTest extends TestCase
 
         $finder->shouldReceive('findByTransactionId')
             ->once()
-            ->with('00018')
+            ->with('00018', '2026-05-01')
             ->andReturn([
                 'transaction_count' => 1,
                 'transactions' => [
@@ -34,6 +34,7 @@ class AminmartFindTransactionCommandTest extends TestCase
 
         $this->artisan('aminmart:transaction', [
             'transaction_id' => '00018',
+            'transaction_date' => '2026-05-01',
         ])
             ->expectsOutputToContain('01-260501/00018')
             ->assertSuccessful();
@@ -45,11 +46,12 @@ class AminmartFindTransactionCommandTest extends TestCase
 
         $finder->shouldReceive('findByTransactionId')
             ->once()
-            ->with('00018')
+            ->with('00018', '2026-05-01')
             ->andThrow(new \RuntimeException('Test lookup failure.'));
 
         $this->artisan('aminmart:transaction', [
             'transaction_id' => '00018',
+            'transaction_date' => '2026-05-01',
         ])
             ->expectsOutputToContain('Test lookup failure.')
             ->assertFailed();
