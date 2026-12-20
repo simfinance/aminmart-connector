@@ -79,11 +79,19 @@ class MyisamDynamicRecordReader
                     $blockType
                 );
 
-                yield $record;
-
-                $offset += $this->recordHeaderLength($blockType)
+                $nextOffset = $offset
+                    + $this->recordHeaderLength($blockType)
                     + $record['record_length']
                     + $record['unused_length'];
+
+                yield [
+                    'offset' => $offset,
+                    'block_type' => $record['block_type'],
+                    'record_length' => $record['record_length'],
+                    'payload' => $record['payload'],
+                ];
+
+                $offset = $nextOffset;
             }
         } finally {
             fclose($stream);
