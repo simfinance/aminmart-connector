@@ -106,8 +106,8 @@ class AminmartTransactionIndexTest extends TestCase
 
         $index = app(AminmartTransactionIndex::class);
 
-        $firstResult = $index->findOffsets('djual', $schema, '00018');
-        $secondResult = $index->findOffsets('djual', $schema, '00018');
+        $firstResult = $index->findOffsets('djual', $schema, '00018', '260501');
+        $secondResult = $index->findOffsets('djual', $schema, '00018', '260501');
 
         $this->assertSame(
             ['01-260501/00018' => [128]],
