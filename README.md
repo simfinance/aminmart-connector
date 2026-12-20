@@ -13,11 +13,11 @@ The first development stage establishes a safe, read-only boundary around the or
 - Only explicitly allowlisted tables can be inspected.
 - Initial allowlist: `djual`.
 
-The connector now includes a read-only parser for the legacy MySQL `.frm` table definition. It extracts column names, MySQL type codes, declared lengths, logical record positions, and selected field flags.
+The connector includes a read-only parser for the legacy MySQL `.frm` table definition, a dynamic-record scanner for complete single-block MyISAM records, and a schema-aware packed-row decoder for the verified `NEWDATE`, `VARCHAR`, `DOUBLE`, and `INT` fields.
 
-The connector also includes a read-only dynamic-record scanner for complete, single-block MyISAM records. It reads each physical block header and returns the raw packed payload. Deleted blocks are skipped, while fragmented records are rejected explicitly. A schema-aware packed-row decoder converts the verified `NEWDATE`, `VARCHAR`, `DOUBLE`, and `INT` fields into column values. A transaction finder searches the decoded `F_JUAL` suffix and groups matching product rows by their complete POS transaction number. This avoids merging different full transaction numbers that happen to share the same numeric suffix.
+The transaction finder matches the numeric suffix in `F_JUAL` and groups product rows by their complete POS transaction number. It now uses an application-side bucketed index. The first lookup builds that index by scanning the source data file; subsequent lookups read one index bucket and seek directly to the matching physical records.
 
-The FRM reader, dynamic-record scanner, packed-row decoder, and transaction finder have passed the user's local Laravel/XAMPP test run. The application has not been independently executed in this development environment.
+The FRM reader, dynamic-record scanner, packed-row decoder, and transaction finder have passed the user's local Laravel/XAMPP test run before the index implementation. The new index and random-access changes have been committed and require a fresh local test run. The application has not been independently executed in this development environment.
 
 ## Requirements
 
@@ -33,23 +33,24 @@ copy .env.example .env
 php artisan key:generate
 ```
 
-Configure the source directory in `.env`:
+Configure both paths in `.env`:
 
 ```dotenv
 AMINMART_DATABASE_PATH="C:/path/to/aminmart/INVENTORY"
+AMINMART_INDEX_PATH="C:/path/to/connector/storage/app/aminmart/indexes"
 ```
 
-The configured directory must contain the MyISAM files for the allowed table, for example:
+The source directory must contain the MyISAM files for the allowed table:
 
 - `djual.frm`
 - `djual.MYD`
 - `djual.MYI`
 
-Do not point this setting to a directory that the connector can write to. The connector opens source files in read-only binary mode.
+The index directory is created by the connector when needed. It must be writable by the connector and must remain outside the POS source directory.
 
 ## Tests
 
-Run the test suite:
+Run the complete test suite:
 
 ```bash
 php artisan test
@@ -57,20 +58,30 @@ php artisan test
 
 The tests use temporary files and do not require access to a live POS database.
 
+## Sidecar transaction index
+
+- The first lookup builds 256 hash buckets under `AMINMART_INDEX_PATH`. The initial build still requires one full sequential scan of `djual.MYD`.
+- Each index entry stores the full `F_JUAL` value and the physical byte offset of its source record.
+- A later lookup reads only the bucket assigned to the requested numeric transaction ID, then reads matching records directly by offset.
+- Index construction uses a temporary directory and publishes the completed directory by rename. A file lock prevents simultaneous requests from building the same index at once.
+- The index fingerprint includes the source path, file size, modification/change timestamps, inode/device metadata, and a schema fingerprint. A changed fingerprint selects a new index directory.
+- This is metadata-based invalidation, not a cryptographic content check. It cannot guarantee detection of every possible in-place source change, especially on filesystems with coarse timestamp resolution.
+- An interrupted build is not published as a complete index. Temporary index files are kept outside the POS source directory.
+
 ## Safety notes
 
 - Never modify, rename, delete, or replace original POS database files.
 - Do not store logs, cache, temporary files, or generated files inside the POS database directory.
 - Do not run database repair, optimization, or recovery commands against the POS source.
 - A live POS database may be changing while the connector reads it. Consistent live-read behavior has not yet been established.
-- Validate parser behavior against offline copies before using a live POS directory.
+- Build and validate the index against a stable offline copy before considering any live POS use.
 - The FRM logical `record_position` is metadata for MySQL's row layout; it must not be treated as a direct physical byte offset in `.MYD`.
 
 ## Transaction finder behavior
 
-The current finder accepts the numeric `trx_id` and matches it against the suffix after the final slash in `F_JUAL`. It returns separate groups for each complete POS transaction number, with the decoded product rows inside each group. It does not yet apply `unit_id`, `mesin_id`, or `kasir_id`, because those mappings have not been confirmed.
+The finder accepts the numeric `trx_id` and matches it against the suffix after the final slash in `F_JUAL`. It returns separate groups for each complete POS transaction number, with decoded product rows inside each group. It does not yet apply `unit_id`, `mesin_id`, or `kasir_id`, because those mappings have not been confirmed.
 
-The current implementation scans the data file sequentially for every lookup. An application-side index/cache strategy is the next development stage and is required before treating transaction lookup as a low-latency production operation.
+The first request after a source/schema fingerprint change can take longer because it builds the index. Later requests avoid decoding the entire source file. No performance benchmark has been completed yet.
 
 ## Current transaction lookup contract
 
