@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api;
+namespace App\Http\Controllers\Api;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Services\\Aminmart\\AminmartTransactionFinder;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
+use App\Http\Controllers\Controller;
+use App\Services\Aminmart\AminmartTransactionFinder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use JsonException;
 use Throwable;
 
@@ -19,7 +19,7 @@ class AminmartCashlessTransactionController extends Controller
     ): JsonResponse {
         try {
             $payload = $this->parsePayload($request->getContent());
-        } catch (JsonException | \\InvalidArgumentException $exception) {
+        } catch (JsonException | \InvalidArgumentException $exception) {
             return response()->json([
                 'success' => false,
                 'message' => $exception->getMessage(),
@@ -31,7 +31,7 @@ class AminmartCashlessTransactionController extends Controller
                 $payload['trx_id'],
                 $payload['tanggal']
             );
-        } catch (\\InvalidArgumentException $exception) {
+        } catch (\InvalidArgumentException $exception) {
             return response()->json([
                 'success' => false,
                 'message' => $exception->getMessage(),
@@ -95,7 +95,7 @@ class AminmartCashlessTransactionController extends Controller
             count($parts) !== 2
             || trim($parts[0]) !== self::COMMAND_PREFIX
         ) {
-            throw new \\InvalidArgumentException(
+            throw new \InvalidArgumentException(
                 'Format request harus menggunakan TRANSAKSI CASHLESS|{JSON}.'
             );
         }
@@ -116,7 +116,7 @@ class AminmartCashlessTransactionController extends Controller
         }
 
         if (! is_array($payload) || array_is_list($payload)) {
-            throw new \\InvalidArgumentException(
+            throw new \InvalidArgumentException(
                 'Parameter transaksi harus berupa object JSON.'
             );
         }
@@ -135,7 +135,7 @@ class AminmartCashlessTransactionController extends Controller
                 || (! is_string($payload[$field]) && ! is_int($payload[$field]))
                 || trim((string) $payload[$field]) === ''
             ) {
-                throw new \\InvalidArgumentException(
+                throw new \InvalidArgumentException(
                     "Parameter [{$field}] wajib diisi dengan teks atau angka."
                 );
             }
@@ -144,25 +144,25 @@ class AminmartCashlessTransactionController extends Controller
         }
 
         if (preg_match('/^[0-9]{1,20}$/D', $payload['trx_id']) !== 1) {
-            throw new \\InvalidArgumentException(
+            throw new \InvalidArgumentException(
                 'trx_id harus terdiri dari 1 sampai 20 digit angka.'
             );
         }
 
         if (preg_match('/^[0-9]{1,20}$/D', $payload['unit_id']) !== 1) {
-            throw new \\InvalidArgumentException(
+            throw new \InvalidArgumentException(
                 'unit_id harus terdiri dari 1 sampai 20 digit angka.'
             );
         }
 
         if (preg_match('/^[A-Za-z0-9_-]{1,30}$/D', $payload['kasir_id']) !== 1) {
-            throw new \\InvalidArgumentException(
+            throw new \InvalidArgumentException(
                 'kasir_id hanya boleh berisi huruf, angka, garis bawah, atau tanda hubung.'
             );
         }
 
         if (preg_match('/^[0-9]{1,10}$/D', $payload['mesin_id']) !== 1) {
-            throw new \\InvalidArgumentException(
+            throw new \InvalidArgumentException(
                 'mesin_id harus terdiri dari 1 sampai 10 digit angka.'
             );
         }
