@@ -19,12 +19,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Allowed MyISAM Tables
+    | Aminmart Sidecar Index Directory
     |--------------------------------------------------------------------------
     |
-    | Only tables listed here can be inspected by the file reader.
-    | Keep this list narrow and add tables only when they are required.
+    | Generated transaction indexes are stored outside the original POS
+    | database directory. This directory must be writable by the connector.
     |
+    */
+
+    'index_path' => env(
+        'AMINMART_INDEX_PATH',
+        storage_path('app/aminmart/indexes')
+    ),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Allowed MyISAM Tables
+    |--------------------------------------------------------------------------
     */
 
     'tables' => [
