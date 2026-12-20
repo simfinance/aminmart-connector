@@ -11,47 +11,49 @@ The first development stage establishes a safe, read-only boundary around the or
 - The original POS database is treated as a read-only source.
 - The source database directory is configured through the environment.
 - Only explicitly allowlisted tables can be inspected.
-- Initial allowlist: `djual`.
+- Initial allowlist: \`djual\`.
 
-The MyISAM record parser and transaction lookup are not implemented yet. They will be added only after the file layout and field offsets are validated against the supplied POS samples.
+The connector now includes a read-only parser for the legacy MySQL \`.frm\` table definition. It extracts column names, MySQL type codes, declared lengths, logical record positions, and selected field flags.
+
+The \`.frm\` parser is only the metadata stage. It does not yet decode physical rows from \`.MYD\`; MyISAM dynamic-row packing must be implemented and validated separately before transaction lookup is enabled.
 
 ## Requirements
 
 - PHP 8.2 or newer.
 - Composer.
-- PHP extensions required by Laravel, including `fileinfo`, `mbstring`, `openssl`, and `zip`.
+- PHP extensions required by Laravel, including \`fileinfo\`, \`mbstring\`, \`openssl\`, and \`zip\`.
 
 ## Installation
 
-```bash
+\`\`\`bash
 composer install
 copy .env.example .env
 php artisan key:generate
-```
+\`\`\`
 
-Configure the source directory in `.env`:
+Configure the source directory in \`.env\`:
 
-```dotenv
+\`\`\`dotenv
 AMINMART_DATABASE_PATH="C:/path/to/aminmart/INVENTORY"
-```
+\`\`\`
 
 The configured directory must contain the MyISAM files for the allowed table, for example:
 
-- `djual.frm`
-- `djual.MYD`
-- `djual.MYI`
+- \`djual.frm\`
+- \`djual.MYD\`
+- \`djual.MYI\`
 
-Do not point this setting to a directory that the connector can write to. The connector opens data files in read-only binary mode.
+Do not point this setting to a directory that the connector can write to. The connector opens source files in read-only binary mode.
 
 ## Tests
 
 Run the test suite:
 
-```bash
+\`\`\`bash
 php artisan test
-```
+\`\`\`
 
-The initial tests use temporary files and do not require access to a live POS database.
+The tests use temporary files and do not require access to a live POS database.
 
 ## Safety notes
 
@@ -60,20 +62,21 @@ The initial tests use temporary files and do not require access to a live POS da
 - Do not run database repair, optimization, or recovery commands against the POS source.
 - A live POS database may be changing while the connector reads it. Consistent live-read behavior has not yet been established.
 - Validate parser behavior against offline copies before using a live POS directory.
+- The FRM logical \`record_position\` is metadata for MySQL's row layout; it must not be treated as a direct physical byte offset in \`.MYD\`.
 
 ## Current transaction lookup contract
 
 The planned request format is:
 
-```text
+\`\`\`text
 TRANSAKSI CASHLESS|{"trx_id":"00018","unit_id":"005","kasir_id":"S01","mesin_id":"01"}
-```
+\`\`\`
 
 The eventual response must include transaction identity, customer, product code, product name, quantity, unit, unit price, discount, line subtotal, and transaction total.
 
 Parameter mapping is still under validation:
 
-- `trx_id`: matched against the transaction number in `F_JUAL`.
-- `unit_id`: application-side business-unit identifier; not yet mapped to a POS field.
-- `mesin_id`: suspected to correspond to the prefix in `F_JUAL`; not yet confirmed.
-- `kasir_id`: application-side cashier identifier; its relationship to POS `OPR` is not yet confirmed.
+- \`trx_id\`: matched against the transaction number in \`F_JUAL\`.
+- \`unit_id\`: application-side business-unit identifier; not yet mapped to a POS field.
+- \`mesin_id\`: suspected to correspond to the prefix in \`F_JUAL\`; not yet confirmed.
+- \`kasir_id\`: application-side cashier identifier; its relationship to POS \`OPR\` is not yet confirmed.
