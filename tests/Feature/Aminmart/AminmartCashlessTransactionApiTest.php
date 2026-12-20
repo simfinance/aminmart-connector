@@ -67,7 +67,7 @@ class AminmartCashlessTransactionApiTest extends TestCase
             )
             ->assertJsonPath(
                 'data.transactions.0.items.0.JUMLAH',
-                2.0
+                2
             );
     }
 
