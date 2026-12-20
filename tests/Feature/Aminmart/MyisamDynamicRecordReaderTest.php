@@ -71,6 +71,25 @@ class MyisamDynamicRecordReaderTest extends TestCase
         $this->assertSame($secondPayload, $records[1]['payload']);
     }
 
+    public function test_it_reads_a_record_at_a_known_physical_offset(): void
+    {
+        $firstPayload = 'first-record';
+        $secondPayload = 'indexed-record';
+
+        $data = $this->buildBlockTypeThree($firstPayload)
+            . $this->buildBlockTypeThree($secondPayload);
+
+        $this->createMyisamFiles($data);
+
+        $record = app(MyisamDynamicRecordReader::class)
+            ->readAtOffset('djual', 4 + strlen($firstPayload));
+
+        $this->assertSame(4 + strlen($firstPayload), $record['offset']);
+        $this->assertSame(3, $record['block_type']);
+        $this->assertSame(strlen($secondPayload), $record['record_length']);
+        $this->assertSame($secondPayload, $record['payload']);
+    }
+
     public function test_it_rejects_fragmented_dynamic_record_blocks(): void
     {
         $this->createMyisamFiles(chr(5) . "\x00\x10" . "\x00\x10" . str_repeat("\x00", 10));
