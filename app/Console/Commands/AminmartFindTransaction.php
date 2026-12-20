@@ -14,7 +14,8 @@ class AminmartFindTransaction extends Command
      * @var string
      */
     protected $signature = 'aminmart:transaction
-                            {transaction_id : Numeric suffix of the POS F_JUAL value}';
+                            {transaction_id : Numeric suffix of the POS F_JUAL value}
+                            {transaction_date : Transaction date in YYYY-MM-DD format}';
 
     /**
      * The console command description.
@@ -29,9 +30,13 @@ class AminmartFindTransaction extends Command
     public function handle(AminmartTransactionFinder $finder): int
     {
         $transactionId = (string) $this->argument('transaction_id');
+        $transactionDate = (string) $this->argument('transaction_date');
 
         try {
-            $result = $finder->findByTransactionId($transactionId);
+            $result = $finder->findByTransactionId(
+                $transactionId,
+                $transactionDate
+            );
         } catch (Throwable $exception) {
             $this->components->error($exception->getMessage());
 
