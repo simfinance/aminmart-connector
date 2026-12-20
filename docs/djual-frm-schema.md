@@ -1,25 +1,25 @@
-# Verified metadata: \`djual.frm\`
+# Verified metadata: `djual.frm`
 
-Source: \`POS_AMIN.zip\`, member \`C/xampp/mysql/data/INVENTORY/djual.frm\`.
+Source: `POS_AMIN.zip`, member `C/xampp/mysql/data/INVENTORY/djual.frm`.
 
-This document records metadata extracted from the supplied archive. It is not a physical \`.MYD\` row layout and must not be used to seek directly to byte positions in the data file.
+This document records metadata extracted from the supplied archive. It is not a physical `.MYD` row layout and must not be used to seek directly to byte positions in the data file.
 
 ## Table-level metadata
 
 | Property | Extracted value |
 |---|---:|
-| FRM signature | \`FE 01\` |
+| FRM signature | `FE 01` |
 | FRM version | 10 |
 | Legacy engine code | 9 (MyISAM) |
 | MySQL version ID | 50051 (MySQL 5.0.51) |
 | Record length metadata | 2,130 bytes |
 | Column count | 67 |
 | Row format code | 0 (DEFAULT) |
-| Database option charset | \`latin1\` (from supplied database option file) |
+| Database option charset | `latin1` (from supplied database option file) |
 
 ## Column metadata
 
-\`record_position\` below is the logical record-position value stored in the FRM descriptor. MyISAM dynamic-row records may pack variable-length fields; this value is not a physical offset in \`.MYD\`.
+`record_position` below is the logical record-position value stored in the FRM descriptor. MyISAM dynamic-row records may pack variable-length fields; this value is not a physical offset in `.MYD`.
 
 | # | Column | Type code | Type | Bytes in column | Record position |
 |---:|---|---:|---|---:|---:|
@@ -93,7 +93,7 @@ This document records metadata extracted from the supplied archive. It is not a 
 
 ## Important interpretation notes
 
-- \`JUMLAH\` is declared as MySQL type code 5 (\`DOUBLE\`), with 15 bytes-in-column metadata and logical record position 279.
+- `JUMLAH` is declared as MySQL type code 5 (`DOUBLE`), with 15 bytes-in-column metadata and logical record position 279.
 - The table definition identifies the product quantity field. The physical value still needs to be decoded from MyISAM's packed row representation.
-- VARCHAR columns and the table's DEFAULT row-format setting mean that assuming a simple fixed sequence of field bytes in \`.MYD\` is unsafe.
+- VARCHAR columns and the table's DEFAULT row-format setting mean that assuming a simple fixed sequence of field bytes in `.MYD` is unsafe.
 - The next implementation stage must decode MyISAM row headers and packed fields, then compare decoded values with known transaction samples from the archive.
