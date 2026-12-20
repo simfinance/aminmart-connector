@@ -67,7 +67,7 @@ class MyisamFrmDefinitionReaderTest extends TestCase
     public function test_it_rejects_an_invalid_frm_signature(): void
     {
         $definition = $this->buildFrmFixture();
-        $definition[0] = "\\x00";
+        $definition[0] = "\x00";
 
         $this->createMyisamFiles($definition);
 
@@ -79,7 +79,7 @@ class MyisamFrmDefinitionReaderTest extends TestCase
     public function test_it_rejects_a_non_myisam_definition(): void
     {
         $definition = $this->buildFrmFixture();
-        $definition[3] = "\\x0C";
+        $definition[3] = "\x0C";
 
         $this->createMyisamFiles($definition);
 
@@ -97,10 +97,10 @@ class MyisamFrmDefinitionReaderTest extends TestCase
 
     private function buildFrmFixture(): string
     {
-        $definition = str_repeat("\\x00", 9000);
+        $definition = str_repeat("\x00", 9000);
 
-        $definition[0] = "\\xFE";
-        $definition[1] = "\\x01";
+        $definition[0] = "\xFE";
+        $definition[1] = "\x01";
         $definition[2] = chr(10);
         $definition[3] = chr(9);
 
@@ -127,7 +127,7 @@ class MyisamFrmDefinitionReaderTest extends TestCase
         );
 
         $descriptorOffset = $columnNameOffset + 1 + 6 + 1;
-        $descriptor = str_repeat("\\x00", 17);
+        $descriptor = str_repeat("\x00", 17);
 
         $descriptor[2] = chr(15);
         $descriptor[3] = chr(15);
