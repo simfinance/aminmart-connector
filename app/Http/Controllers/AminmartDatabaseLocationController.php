@@ -11,8 +11,15 @@ use Throwable;
 
 class AminmartDatabaseLocationController extends Controller
 {
-    public function edit(MyisamFileReader $fileReader): View
-    {
+    public function edit(
+        Request $request,
+        MyisamFileReader $fileReader
+    ): View {
+        abort_unless(
+            in_array($request->ip(), ['127.0.0.1', '::1'], true),
+            403
+        );
+
         $activePath = config('aminmart.database_path');
         $inspection = null;
         $inspectionError = null;
