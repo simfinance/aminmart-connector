@@ -75,7 +75,11 @@ jobs:
               [System.IO.Compression.CompressionLevel]::Optimal,
               $false
           )
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+          $checksum = Join-Path $env:GITHUB_WORKSPACE "AminmartConnector-Windows.zip.sha256"
+          Set-Content -LiteralPath $checksum -Value "$hash  AminmartConnector-Windows.zip" -Encoding ASCII
           Write-Host "Production package created: $zip"
+          Write-Host "SHA-256: $hash"
 
       - name: Publish latest Windows package
         uses: softprops/action-gh-release@v2
@@ -86,6 +90,8 @@ jobs:
             Paket instalasi Windows terbaru untuk Aminmart Connector.
             Dibangun otomatis dari branch main.
             Unduh AminmartConnector-Windows.zip untuk instalasi.
-          files: AminmartConnector-Windows.zip
+          files: |
+            AminmartConnector-Windows.zip
+            AminmartConnector-Windows.zip.sha256
           overwrite_files: true
           make_latest: true
