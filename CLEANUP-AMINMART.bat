@@ -1,10 +1,10 @@
 @echo off
 setlocal EnableExtensions
 
-title Aminmart Connector - Cleanup
+title Aminmart Connector - Cleanup v2
 
 echo ============================================================
-echo          PEMBERSIHAN AMINMART CONNECTOR
+echo          PEMBERSIHAN AMINMART CONNECTOR v2
 echo ============================================================
 echo.
 echo Tool ini menghapus folder instalasi yang dipilih, termasuk
@@ -28,9 +28,9 @@ set /p "REMOVE_BACKUPS=Hapus juga folder backup Aminmart Connector yang cocok? (
 set "SCRIPT=%TEMP%\AminmartCleanup-%RANDOM%-%RANDOM%.ps1"
 set "AMINMART_CLEANUP_SCRIPT=%SCRIPT%"
 
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/simfinance/aminmart-connector/main/deploy/windows/cleanup-installation.ps1' -OutFile $env:AMINMART_CLEANUP_SCRIPT -UseBasicParsing"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/simfinance/aminmart-connector/be1a24997a22f15008a710464b79570083b5e399/deploy/windows/cleanup-installation.ps1' -OutFile $env:AMINMART_CLEANUP_SCRIPT -UseBasicParsing"
 if errorlevel 1 (
-    echo [GAGAL] Skrip pembersihan tidak dapat diunduh.
+    echo [GAGAL] Skrip pembersihan versi terbaru tidak dapat diunduh.
     pause
     exit /b 1
 )
