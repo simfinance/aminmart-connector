@@ -1,5 +1,5 @@
 param(
-    [string]$PackageRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\\..")).Path
+    [string]$PackageRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 )
 
 $ErrorActionPreference = "Stop"
@@ -30,7 +30,7 @@ function Get-VerifiedArchive
         [string]$ExpectedSha256
     )
 
-    if (-not (Test-Path $Destination))
+    if (-not (Test-Path -LiteralPath $Destination))
     {
         Write-Host "Mengunduh $([System.IO.Path]::GetFileName($Destination))..."
 
@@ -42,7 +42,7 @@ function Get-VerifiedArchive
 
             if ($LASTEXITCODE -ne 0)
             {
-                Remove-Item $Destination -Force -ErrorAction SilentlyContinue
+                Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
                 throw "Unduhan gagal untuk $Url. Kode curl: $LASTEXITCODE"
             }
         }
@@ -54,17 +54,17 @@ function Get-VerifiedArchive
             }
             catch
             {
-                Remove-Item $Destination -Force -ErrorAction SilentlyContinue
+                Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
                 throw "Unduhan gagal untuk $Url. Detail: $($_.Exception.Message)"
             }
         }
     }
 
-    $actualHash = (Get-FileHash -Path $Destination -Algorithm SHA256).Hash
+    $actualHash = (Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash
 
     if ($actualHash -ne $ExpectedSha256)
     {
-        Remove-Item $Destination -Force
+        Remove-Item -LiteralPath $Destination -Force
         throw "Checksum SHA-256 tidak cocok untuk $Destination. Arsip dihapus demi keamanan."
     }
 }
@@ -78,15 +78,15 @@ $phpExtract = Join-Path $tempRoot "php"
 Remove-Item $apacheExtract, $phpExtract -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $apacheExtract, $phpExtract | Out-Null
 
-Expand-Archive -Path $apacheFile -DestinationPath $apacheExtract -Force
-Expand-Archive -Path $phpFile -DestinationPath $phpExtract -Force
+Expand-Archive -LiteralPath $apacheFile -DestinationPath $apacheExtract -Force
+Expand-Archive -LiteralPath $phpFile -DestinationPath $phpExtract -Force
 
 $apacheSource = Join-Path $apacheExtract "Apache24"
 
-if (-not (Test-Path (Join-Path $apacheSource "bin\\httpd.exe")))
+if (-not (Test-Path -LiteralPath (Join-Path $apacheSource "bin\httpd.exe")))
 {
-    $apacheCandidate = Get-ChildItem -Path $apacheExtract -Directory | Where-Object {
-        Test-Path (Join-Path $_.FullName "bin\\httpd.exe")
+    $apacheCandidate = Get-ChildItem -LiteralPath $apacheExtract -Directory | Where-Object {
+        Test-Path -LiteralPath (Join-Path $_.FullName "bin\httpd.exe")
     } | Select-Object -First 1
 
     if ($null -eq $apacheCandidate)
@@ -97,7 +97,7 @@ if (-not (Test-Path (Join-Path $apacheSource "bin\\httpd.exe")))
     $apacheSource = $apacheCandidate.FullName
 }
 
-if (-not (Test-Path (Join-Path $phpExtract "php-cgi.exe")))
+if (-not (Test-Path -LiteralPath (Join-Path $phpExtract "php-cgi.exe")))
 {
     throw "Paket PHP tidak berisi php-cgi.exe."
 }
@@ -110,28 +110,16 @@ Copy-Item -Path (Join-Path $phpExtract "*") -Destination $phpRoot -Recurse -Forc
 $phpProductionIni = Join-Path $phpRoot "php.ini-production"
 $phpIni = Join-Path $phpRoot "php.ini"
 
-if (-not (Test-Path $phpProductionIni))
+if (-not (Test-Path -LiteralPath $phpProductionIni))
 {
     throw "php.ini-production tidak ditemukan pada paket PHP."
 }
 
-Copy-Item -Path $phpProductionIni -Destination $phpIni -Force
+Copy-Item -LiteralPath $phpProductionIni -Destination $phpIni -Force
 
-$iniContent = Get-Content -Raw -Path $phpIni
-$iniContent = $iniContent -replace '(?m)^;?\s*extension_dir\s*=\s*"ext"\s*
+$iniContent = Get-Content -Raw -LiteralPath $phpIni
+$iniContent = $iniContent -replace '(?m)^;?\s*extension_dir\s*=.*$', 'extension_dir = "ext"'
 
-Set-Content -Path $phpIni -Value $iniContent -Encoding ASCII
-
-Remove-Item $apacheExtract, $phpExtract -Recurse -Force
-
-Write-Host ""
-Write-Host "Runtime berhasil dipasang:"
-Write-Host "Apache: Apache Lounge 2.4.72 x64 VS18"
-Write-Host "PHP: PHP 8.3.38 x64 NTS"
-Write-Host "Lokasi: $runtimeRoot"
-Write-Host ""
-Write-Host "Pastikan Microsoft Visual C++ Redistributable x64 yang sesuai sudah tersedia."
-, 'extension_dir = "ext"'
 $iniContent += @"
 
 ; Ekstensi yang diperlukan Aminmart Connector dan Laravel.
@@ -149,7 +137,7 @@ extension=xmlwriter
 extension=zip
 "@
 
-Set-Content -Path $phpIni -Value $iniContent -Encoding ASCII
+Set-Content -LiteralPath $phpIni -Value $iniContent -Encoding ASCII
 
 Remove-Item $apacheExtract, $phpExtract -Recurse -Force
 
