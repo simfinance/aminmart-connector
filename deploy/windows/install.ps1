@@ -33,7 +33,6 @@ if (-not (Test-Path $httpd))
 }
 
 $requiredApacheModules = @(
-    "mod_mpm_winnt.so",
     "mod_authz_core.so",
     "mod_authz_host.so",
     "mod_dir.so",
@@ -49,7 +48,7 @@ $requiredApacheModules = @(
 
 foreach ($module in $requiredApacheModules)
 {
-    $modulePath = Join-Path $apacheRoot "modules\\$module"
+    $modulePath = Join-Path $apacheRoot "modules\$module"
 
     if (-not (Test-Path -LiteralPath $modulePath))
     {
