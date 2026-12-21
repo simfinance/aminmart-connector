@@ -30,6 +30,25 @@ function Get-OwnedPhpProcesses
     )
 }
 
+function Get-OwnedApacheProcesses
+{
+    if (-not (Test-Path -LiteralPath $httpd))
+    {
+        return @()
+    }
+
+    $expectedHttpd = [System.IO.Path]::GetFullPath($httpd)
+
+    return @(
+        Get-CimInstance Win32_Process -Filter "Name = 'httpd.exe'" -ErrorAction SilentlyContinue |
+            Where-Object {
+                $_.ExecutablePath -and
+                [System.IO.Path]::GetFullPath($_.ExecutablePath) -ieq $expectedHttpd -and
+                $_.CommandLine -like "*$apacheConfig*"
+            }
+    )
+}
+
 if ((Test-Path -LiteralPath $httpd) -and (Test-Path -LiteralPath $apacheConfig))
 {
     $apacheArguments = '-d "' + $apacheRoot + '" -f "' + $apacheConfig + '" -k stop'
@@ -39,26 +58,26 @@ if ((Test-Path -LiteralPath $httpd) -and (Test-Path -LiteralPath $apacheConfig))
     Start-Sleep -Seconds 2
 }
 
-$phpProcesses = @(Get-OwnedPhpProcesses)
-
-foreach ($process in $phpProcesses)
-{
-    Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue
-}
-
-$deadline = (Get-Date).AddSeconds(10)
+$deadline = (Get-Date).AddSeconds(15)
 
 do
 {
     Start-Sleep -Milliseconds 500
+    $remainingApache = @(Get-OwnedApacheProcesses)
     $remainingPhp = @(Get-OwnedPhpProcesses)
 }
-while ($remainingPhp.Count -gt 0 -and (Get-Date) -lt $deadline)
+while (($remainingApache.Count -gt 0 -or $remainingPhp.Count -gt 0) -and (Get-Date) -lt $deadline)
+
+if ($remainingApache.Count -gt 0)
+{
+    $remainingIds = ($remainingApache | ForEach-Object { $_.ProcessId }) -join ", "
+    throw "Apache Aminmart Connector masih berjalan (PID: $remainingIds). Folder tidak boleh diganti."
+}
 
 if ($remainingPhp.Count -gt 0)
 {
     $remainingIds = ($remainingPhp | ForEach-Object { $_.ProcessId }) -join ", "
-    throw "PHP Aminmart Connector masih berjalan (PID: $remainingIds). Folder tidak boleh dihapus. Tutup proses tersebut lalu ulangi."
+    throw "PHP Aminmart Connector masih berjalan (PID: $remainingIds). Folder tidak boleh diganti."
 }
 
 if (Test-Path -LiteralPath $phpPidFile)
