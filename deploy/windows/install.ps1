@@ -32,6 +32,31 @@ if (-not (Test-Path $httpd))
     throw "Apache belum terpasang. Jalankan download-runtime.bat terlebih dahulu."
 }
 
+$requiredApacheModules = @(
+    "mod_mpm_winnt.so",
+    "mod_authz_core.so",
+    "mod_authz_host.so",
+    "mod_dir.so",
+    "mod_mime.so",
+    "mod_log_config.so",
+    "mod_rewrite.so",
+    "mod_proxy.so",
+    "mod_proxy_fcgi.so",
+    "mod_headers.so",
+    "mod_env.so",
+    "mod_setenvif.so"
+)
+
+foreach ($module in $requiredApacheModules)
+{
+    $modulePath = Join-Path $apacheRoot "modules\\$module"
+
+    if (-not (Test-Path -LiteralPath $modulePath))
+    {
+        throw "Modul Apache tidak ditemukan: $modulePath. Runtime Apache perlu diunduh ulang."
+    }
+}
+
 New-Item -ItemType Directory -Force -Path $logsRoot | Out-Null
 New-Item -ItemType Directory -Force -Path (Split-Path $configPath -Parent) | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $apacheRoot "logs") | Out-Null
@@ -73,7 +98,7 @@ $apacheOutput | ForEach-Object { Write-Host $_ }
 
 if ($apacheExitCode -ne 0)
 {
-    throw "Validasi konfigurasi Apache gagal. Periksa pesan error di atas."
+    throw "Validasi konfigurasi Apache gagal. Jika semua file modul tersedia tetapi muncul pesan 'The specified module could not be found', pasang atau perbaiki Microsoft Visual C++ Redistributable x64 terbaru, lalu jalankan ulang installer."
 }
 
 Write-Host ""
