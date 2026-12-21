@@ -1,0 +1,53 @@
+Define AMINMART_ROOT "@AMINMART_ROOT@"
+Define AMINMART_APP "@AMINMART_APP@"
+Define AMINMART_APACHE "@AMINMART_APACHE@"
+Define AMINMART_LOGS "@AMINMART_LOGS@"
+
+ServerRoot "${AMINMART_APACHE}"
+PidFile "${AMINMART_ROOT}/runtime/apache/logs/httpd.pid"
+
+Listen 0.0.0.0:4514
+ServerName localhost:4514
+
+LoadModule mpm_winnt_module modules/mod_mpm_winnt.so
+LoadModule authz_core_module modules/mod_authz_core.so
+LoadModule authz_host_module modules/mod_authz_host.so
+LoadModule dir_module modules/mod_dir.so
+LoadModule mime_module modules/mod_mime.so
+LoadModule log_config_module modules/mod_log_config.so
+LoadModule rewrite_module modules/mod_rewrite.so
+LoadModule proxy_module modules/mod_proxy.so
+LoadModule proxy_fcgi_module modules/mod_proxy_fcgi.so
+LoadModule headers_module modules/mod_headers.so
+LoadModule env_module modules/mod_env.so
+LoadModule setenvif_module modules/mod_setenvif.so
+
+TypesConfig conf/mime.types
+DirectoryIndex index.php index.html
+ErrorLog "${AMINMART_LOGS}/apache-error.log"
+LogLevel warn
+
+<IfModule log_config_module>
+    LogFormat "%h %l %u %t \"%r\" %>s %b" aminmart
+    CustomLog "${AMINMART_LOGS}/apache-access.log" aminmart
+</IfModule>
+
+<VirtualHost *:4514>
+    ServerName localhost
+    DocumentRoot "${AMINMART_APP}/public"
+
+    <Directory "${AMINMART_APP}/public">
+        Options -Indexes +FollowSymLinks
+        AllowOverride All
+        Require all granted
+    </Directory>
+
+    <FilesMatch \.php$>
+        SetHandler "proxy:fcgi://127.0.0.1:9000"
+    </FilesMatch>
+
+    ProxyFCGIBackendType GENERIC
+
+    ErrorLog "${AMINMART_LOGS}/application-error.log"
+    CustomLog "${AMINMART_LOGS}/application-access.log" aminmart
+</VirtualHost>
