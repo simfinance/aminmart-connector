@@ -33,7 +33,31 @@ function Get-VerifiedArchive
     if (-not (Test-Path $Destination))
     {
         Write-Host "Mengunduh $([System.IO.Path]::GetFileName($Destination))..."
-        Invoke-WebRequest -Uri $Url -OutFile $Destination
+
+        $curlCommand = Get-Command "curl.exe" -ErrorAction SilentlyContinue
+
+        if ($null -ne $curlCommand)
+        {
+            & $curlCommand.Source --fail --location --retry 3 --retry-delay 2 --output $Destination $Url
+
+            if ($LASTEXITCODE -ne 0)
+            {
+                Remove-Item $Destination -Force -ErrorAction SilentlyContinue
+                throw "Unduhan gagal untuk $Url. Kode curl: $LASTEXITCODE"
+            }
+        }
+        else
+        {
+            try
+            {
+                Invoke-WebRequest -Uri $Url -OutFile $Destination -MaximumRedirection 10 -UseBasicParsing
+            }
+            catch
+            {
+                Remove-Item $Destination -Force -ErrorAction SilentlyContinue
+                throw "Unduhan gagal untuk $Url. Detail: $($_.Exception.Message)"
+            }
+        }
     }
 
     $actualHash = (Get-FileHash -Path $Destination -Algorithm SHA256).Hash
@@ -41,7 +65,7 @@ function Get-VerifiedArchive
     if ($actualHash -ne $ExpectedSha256)
     {
         Remove-Item $Destination -Force
-        throw "Checksum SHA-256 tidak cocok untuk $Destination."
+        throw "Checksum SHA-256 tidak cocok untuk $Destination. Arsip dihapus demi keamanan."
     }
 }
 
