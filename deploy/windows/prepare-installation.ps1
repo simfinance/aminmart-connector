@@ -80,14 +80,18 @@ try
     $requiredFiles = @(
         "artisan",
         "composer.json",
+        ".env.example",
         "vendor\autoload.php",
         "public\index.php",
         "deploy\windows\INSTALL-AMINMART.bat",
         "deploy\windows\configure-environment.ps1",
+        "deploy\windows\download-runtime.bat",
         "deploy\windows\download-runtime.ps1",
+        "deploy\windows\install.bat",
         "deploy\windows\install.ps1",
         "deploy\windows\start.ps1",
-        "deploy\windows\stop.ps1"
+        "deploy\windows\stop.ps1",
+        "deploy\windows\apache\httpd.conf.template"
     )
 
     foreach ($relativePath in $requiredFiles)
