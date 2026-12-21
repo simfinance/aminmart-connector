@@ -161,13 +161,12 @@ function Remove-InstallationFolder
         throw "takeown gagal. Jalankan CLEANUP-AMINMART.bat dengan Run as administrator."
     }
 
-    & icacls.exe "$FolderPath" /grant "*S-1-5-32- Administrators:(OI)(CI)F" /T /C 2>&1 |
+    & icacls.exe "$FolderPath" /grant "*S-1-5-32-544:(OI)(CI)F" /T /C 2>&1 |
         ForEach-Object { Write-Host $_ }
 
     if ($LASTEXITCODE -ne 0)
     {
-        & icacls.exe "$FolderPath" /grant "*S-1-5-32-544:(OI)(CI)F" /T /C 2>&1 |
-            ForEach-Object { Write-Host $_ }
+        throw "icacls gagal memberikan izin penuh. Jalankan CLEANUP-AMINMART.bat dengan Run as administrator."
     }
 
     for ($attempt = 1; $attempt -le 5; $attempt++)
