@@ -63,8 +63,25 @@ class AminmartCashlessTransactionController extends Controller
                 'data' => [
                     'transaction_count' => 0,
                     'transactions' => [],
+                    'total_transaksi' => 0,
                 ],
             ], 404);
+        }
+
+        $totalTransaksi = 0;
+
+        foreach ($transactions as $transaction) {
+            foreach ($transaction['items'] as $item) {
+                $jumlah = is_numeric($item['JUMLAH'] ?? null)
+                    ? (float) $item['JUMLAH']
+                    : 0;
+
+                $hargaJual = is_numeric($item['HRG_JUAL'] ?? null)
+                    ? (float) $item['HRG_JUAL']
+                    : 0;
+
+                $totalTransaksi += $jumlah * $hargaJual;
+            }
         }
 
         return response()->json([
@@ -74,6 +91,7 @@ class AminmartCashlessTransactionController extends Controller
             'data' => [
                 'transaction_count' => count($transactions),
                 'transactions' => $transactions,
+                'total_transaksi' => $totalTransaksi,
             ],
         ]);
     }
