@@ -12,9 +12,9 @@ Unduh dari:
 
 `https://raw.githubusercontent.com/simfinance/aminmart-connector/main/INSTALLER_AMINMART.bat`
 
-Installer akan mengunduh paket produksi dari GitHub Releases, mengekstrak source beserta dependency Laravel, lalu menjalankan konfigurasi runtime dan Apache.
+Installer mengambil metadata GitHub Release, mengunduh paket produksi, memverifikasi SHA-256, memeriksa file wajib termasuk vendor/autoload.php, lalu menyiapkan source dan menjalankan konfigurasi runtime serta Apache.
 
-Composer hanya dijalankan di GitHub Actions saat proses build. Composer tidak perlu dipasang pada server Windows.
+Composer hanya dijalankan di GitHub Actions saat proses build. Composer tidak perlu dipasang pada server Windows. Paket ZIP diverifikasi menggunakan SHA-256 dari metadata GitHub Release sebelum diekstrak.
 
 ## 2. Persyaratan server
 
@@ -65,7 +65,7 @@ F:\\PIA\\Aminmart\\AminmartConnector
 
 Jangan memasang aplikasi di dalam folder database POS.
 
-Jika folder tujuan sudah berisi instalasi Aminmart Connector, installer akan mencoba menghentikan hanya proses milik instalasi tersebut, lalu memindahkan folder lama menjadi backup. Jika proses lama gagal dihentikan atau tidak memiliki skrip stop yang dikenali, installer membatalkan penggantian folder. Proses PHP/Apache XAMPP POS tidak menjadi target.
+Jika folder tujuan sudah berisi instalasi Aminmart Connector, installer akan mencoba menghentikan hanya proses Apache dan PHP yang executable serta command line-nya cocok dengan instalasi tersebut. Installer memverifikasi kedua proses sudah berhenti sebelum memindahkan folder lama menjadi backup. Jika folder tujuan bukan instalasi Aminmart, atau proses lama gagal dihentikan, installer membatalkan penggantian. Proses PHP/Apache XAMPP POS tidak menjadi target. Jika konfigurasi instalasi baru gagal, backup lama tetap tersedia.
 
 ## 5. Langkah instalasi
 
