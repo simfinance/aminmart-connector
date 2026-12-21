@@ -1,35 +1,52 @@
 param(
-    [string]$PackageRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\\..")).Path
+    [string]$PackageRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 )
 
 $ErrorActionPreference = "Stop"
 
 $root = [System.IO.Path]::GetFullPath($PackageRoot)
-$apacheRoot = Join-Path $root "runtime\\apache"
+$apacheRoot = [System.IO.Path]::GetFullPath((Join-Path $root "runtime\apache"))
 $appRoot = $root
 $logsRoot = Join-Path $root "logs"
-$templatePath = Join-Path $PSScriptRoot "apache\\httpd.conf.template"
-$configPath = Join-Path $apacheRoot "conf\\httpd.conf"
+$templatePath = Join-Path $PSScriptRoot "apache\httpd.conf.template"
+$configPath = Join-Path $apacheRoot "conf\httpd.conf"
+$httpd = Join-Path $apacheRoot "bin\httpd.exe"
 
-if (-not (Test-Path (Join-Path $appRoot "public\\index.php")))
+if (-not (Test-Path (Join-Path $appRoot "public\index.php")))
 {
     throw "Folder instalasi belum berisi project Laravel Aminmart Connector."
 }
 
-if (-not (Test-Path (Join-Path $appRoot "vendor\\autoload.php")))
+if (-not (Test-Path (Join-Path $appRoot "vendor\autoload.php")))
 {
-    throw "Folder vendor belum tersedia. Siapkan dependency Laravel terlebih dahulu."
+    throw "Folder vendor belum tersedia. Jalankan composer install terlebih dahulu."
+}
+
+if (-not (Test-Path $templatePath))
+{
+    throw "Template konfigurasi Apache tidak ditemukan: $templatePath"
+}
+
+if (-not (Test-Path $httpd))
+{
+    throw "Apache belum terpasang. Jalankan download-runtime.bat terlebih dahulu."
 }
 
 New-Item -ItemType Directory -Force -Path $logsRoot | Out-Null
+New-Item -ItemType Directory -Force -Path (Split-Path $configPath -Parent) | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $apacheRoot "logs") | Out-Null
+
+$normalizedRoot = $root.Replace("\", "/")
+$normalizedApp = $appRoot.Replace("\", "/")
+$normalizedApache = $apacheRoot.Replace("\", "/")
+$normalizedLogs = ([System.IO.Path]::GetFullPath($logsRoot)).Replace("\", "/")
 
 $template = Get-Content -Raw -Path $templatePath
 $replacements = @{
-    "@AMINMART_ROOT@" = $root.Replace("\", "/")
-    "@AMINMART_APP@" = $appRoot.Replace("\", "/")
-    "@AMINMART_APACHE@" = $apacheRoot.Replace("\", "/")
-    "@AMINMART_LOGS@" = $logsRoot.Replace("\", "/")
+    "@AMINMART_ROOT@" = $normalizedRoot
+    "@AMINMART_APP@" = $normalizedApp
+    "@AMINMART_APACHE@" = $normalizedApache
+    "@AMINMART_LOGS@" = $normalizedLogs
 }
 
 foreach ($key in $replacements.Keys)
@@ -37,21 +54,30 @@ foreach ($key in $replacements.Keys)
     $template = $template.Replace($key, $replacements[$key])
 }
 
+if ($template -match "@AMINMART_(ROOT|APP|APACHE|LOGS)@")
+{
+    throw "Masih ada placeholder path yang belum tergantikan pada konfigurasi Apache."
+}
+
 Set-Content -Path $configPath -Value $template -Encoding ASCII
 
-$httpd = Join-Path $apacheRoot "bin\\httpd.exe"
-
-if (-not (Test-Path $httpd))
+if (-not (Test-Path $apacheRoot -PathType Container))
 {
-    throw "Apache belum terpasang. Jalankan download-runtime.bat terlebih dahulu."
+    throw "ServerRoot Apache tidak ditemukan: $apacheRoot"
 }
 
-& $httpd -t -f $configPath -d $apacheRoot
+$apacheOutput = & $httpd -d $apacheRoot -f $configPath -t 2>&1
+$apacheExitCode = $LASTEXITCODE
 
-if ($LASTEXITCODE -ne 0)
+$apacheOutput | ForEach-Object { Write-Host $_ }
+
+if ($apacheExitCode -ne 0)
 {
-    throw "Validasi konfigurasi Apache gagal. Periksa modul dan file konfigurasi runtime."
+    throw "Validasi konfigurasi Apache gagal. Periksa pesan error di atas."
 }
 
-Write-Host "Konfigurasi Apache berhasil dibuat dan divalidasi: $configPath"
-Write-Host "Fixed listener: 0.0.0.0:4514"
+Write-Host ""
+Write-Host "Konfigurasi Apache berhasil dibuat dan divalidasi."
+Write-Host "ServerRoot : $apacheRoot"
+Write-Host "Config     : $configPath"
+Write-Host "Listener   : 0.0.0.0:4514"
