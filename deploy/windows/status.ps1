@@ -28,3 +28,28 @@ else
 }
 
 Write-Host "Apache listener configured at TCP 4514."
+
+$apachePidFile = Join-Path $root "runtime\\apache\\logs\\httpd.pid"
+
+if (Test-Path $apachePidFile)
+{
+    $apachePid = Get-Content -Raw -Path $apachePidFile
+
+    if ($apachePid -match "^\\d+$")
+    {
+        $apacheProcess = Get-Process -Id ([int]$apachePid) -ErrorAction SilentlyContinue
+
+        if ($null -ne $apacheProcess)
+        {
+            Write-Host "Apache: RUNNING (PID $apachePid)"
+        }
+        else
+        {
+            Write-Host "Apache: STOPPED"
+        }
+    }
+}
+else
+{
+    Write-Host "Apache: STOPPED"
+}
