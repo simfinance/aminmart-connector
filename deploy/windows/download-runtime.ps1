@@ -190,56 +190,6 @@ foreach ($module in $requiredApacheModules)
     }
 }
 
-$requiredPhpExtensions = @(
-    "php_curl.dll",
-    "php_dom.dll",
-    "php_fileinfo.dll",
-    "php_mbstring.dll",
-    "php_openssl.dll",
-    "php_pdo_sqlite.dll",
-    "php_simplexml.dll",
-    "php_sqlite3.dll",
-    "php_xml.dll",
-    "php_xmlreader.dll",
-    "php_xmlwriter.dll",
-    "php_zip.dll"
-)
-
-foreach ($extension in $requiredPhpExtensions)
-{
-    $extensionPath = Join-Path $phpRoot "ext\\$extension"
-
-    if (-not (Test-Path -LiteralPath $extensionPath))
-    {
-        throw "Ekstensi PHP wajib tidak ditemukan: $extensionPath"
-    }
-}
-
-$requiredApacheModules = @(
-    "mod_mpm_winnt.so",
-    "mod_authz_core.so",
-    "mod_authz_host.so",
-    "mod_dir.so",
-    "mod_mime.so",
-    "mod_log_config.so",
-    "mod_rewrite.so",
-    "mod_proxy.so",
-    "mod_proxy_fcgi.so",
-    "mod_headers.so",
-    "mod_env.so",
-    "mod_setenvif.so"
-)
-
-foreach ($module in $requiredApacheModules)
-{
-    $modulePath = Join-Path $apacheRoot "modules\\$module"
-
-    if (-not (Test-Path -LiteralPath $modulePath))
-    {
-        throw "Modul Apache wajib tidak ditemukan: $modulePath"
-    }
-}
-
 Remove-Item $apacheExtract, $phpExtract -Recurse -Force
 
 Write-Host ""
@@ -248,36 +198,5 @@ Write-Host "Apache: Apache Lounge 2.4.72 x64 VS18"
 Write-Host "PHP: PHP 8.3.38 x64 NTS"
 Write-Host "Lokasi: $runtimeRoot"
 Write-Host "PHP extension_dir: $phpRoot\ext"
-Write-Host "PHP extension_dir: $phpRoot\\ext"
-Write-Host ""
-Write-Host "Pastikan Microsoft Visual C++ Redistributable x64 yang sesuai sudah tersedia."
-, ('extension_dir = "' + $normalizedPhpRoot + '/ext"')
-
-$iniContent += @"
-
-; Ekstensi yang diperlukan Aminmart Connector dan Laravel.
-extension=curl
-extension=dom
-extension=fileinfo
-extension=mbstring
-extension=openssl
-extension=pdo_sqlite
-extension=simplexml
-extension=sqlite3
-extension=xml
-extension=xmlreader
-extension=xmlwriter
-extension=zip
-"@
-
-Set-Content -LiteralPath $phpIni -Value $iniContent -Encoding ASCII
-
-Remove-Item $apacheExtract, $phpExtract -Recurse -Force
-
-Write-Host ""
-Write-Host "Runtime berhasil dipasang:"
-Write-Host "Apache: Apache Lounge 2.4.72 x64 VS18"
-Write-Host "PHP: PHP 8.3.38 x64 NTS"
-Write-Host "Lokasi: $runtimeRoot"
 Write-Host ""
 Write-Host "Pastikan Microsoft Visual C++ Redistributable x64 yang sesuai sudah tersedia."
