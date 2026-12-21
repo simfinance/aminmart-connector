@@ -173,3 +173,27 @@ AH00436: No installed service named "Apache2.4".
 **Status build:** menunggu GitHub Actions.
 
 **Hasil pengujian runtime:** belum diuji pada komputer pengguna. Pastikan setelah pembaruan, stop.bat menghentikan Apache Aminmart Connector dan tidak menghentikan Apache XAMPP/POS.
+
+
+### 8. PHP FastCGI mengembalikan "No input file specified" — pemetaan SCRIPT_FILENAME diperbaiki
+
+**Gejala:** request POST ke `/api/transaksi-cashless` dari komputer server sendiri (`192.168.21.9:4514`) menghasilkan body `No input file specified.` dan status HTTP 404.
+
+**Bukti dari log pengguna (21 Desember 2026):**
+- `application-access.log` mencatat tiga POST ke `/api/transaksi-cashless`, seluruhnya berstatus 404.
+- `apache-error.log` hanya menunjukkan Apache 2.4.72 berhasil startup dan membuat worker; tidak ada error Apache saat request.
+- Konfigurasi aktif menunjukkan DocumentRoot berada di `F:/PIA/Aminmart/AminmartConnector/public`, menggunakan `ProxyFCGIBackendType GENERIC`, dan handler FastCGI ke `127.0.0.1:9000/`.
+
+**Analisis penyebab:** pesan PHP `No input file specified` menunjukkan PHP CGI tidak menemukan file skrip dari nilai `SCRIPT_FILENAME` yang diterimanya. Pada konfigurasi Windows dengan Apache mod_proxy_fcgi, path skrip dapat terbentuk dengan awalan slash yang tidak valid untuk path drive Windows. Ini konsisten dengan dokumentasi dan laporan teknis penggunaan mod_proxy_fcgi pada Windows; nilai environment yang dikirim pada runtime pengguna belum ditangkap langsung, sehingga detail bentuk path yang salah masih merupakan analisis, bukan bukti packet-level.
+
+**Perbaikan di `deploy/windows/apache/httpd.conf.template`:**
+- Pertahankan handler FastCGI dan `ProxyFCGIBackendType GENERIC`.
+- Tambahkan `ProxyFCGISetEnvIf "true" SCRIPT_FILENAME "%{reqenv:DOCUMENT_ROOT}%{reqenv:SCRIPT_NAME}"` agar nilai `SCRIPT_FILENAME` dibentuk dari DocumentRoot dan SCRIPT_NAME request, bukan bentuk path hasil default yang bermasalah di Windows.
+
+**Commit konfigurasi:** `19690650d28dc8999cc100b3b32d64abbfab0524`
+
+**Referensi teknis:** dokumentasi Apache mod_proxy_fcgi dan laporan teknis Windows mengenai path SCRIPT_FILENAME: https://httpd.apache.org/docs/current/en/mod/mod_proxy_fcgi.html dan https://stackoverflow.com/questions/36415930/apache-mod-proxy-fcgi-and-php-fpm-php-cgi-exe-issue-no-input-file-specified
+
+**Status build dan runtime:** belum diverifikasi setelah perubahan ini. Build GitHub Actions serta uji HTTP di komputer pengguna masih diperlukan.
+
+**Catatan pengujian berikutnya:** jalankan ulang installer agar template menghasilkan `runtime/apache/conf/httpd.conf` terbaru, restart Apache/PHP melalui skrip aplikasi, lalu uji `GET /index.php` dan `POST /api/transaksi-cashless`. Jika masih gagal, aktifkan sementara `LogLevel warn proxy_fcgi:trace5` untuk menangkap pemetaan FastCGI tanpa menebak nilai environment.
