@@ -1,10 +1,35 @@
 # Aminmart Connector - Panduan Instalasi Windows
 
-Dokumen ini menjelaskan cara memasang Aminmart Connector sebagai aplikasi server mandiri di Windows. Apache dan PHP milik aplikasi ini berjalan terpisah dari XAMPP POS.
+Dokumen ini menjelaskan pemasangan Aminmart Connector sebagai aplikasi server mandiri di Windows. Apache dan PHP milik aplikasi berjalan terpisah dari XAMPP POS.
 
-## 1. Hasil akhir
+## 1. Metode instalasi
 
-Aminmart Connector menggunakan pengaturan standar berikut:
+Pengguna cukup mengunduh dan menjalankan satu file:
+
+`INSTALLER_AMINMART.bat`
+
+Unduh dari:
+
+`https://raw.githubusercontent.com/simfinance/aminmart-connector/main/INSTALLER_AMINMART.bat`
+
+Installer akan mengunduh paket produksi dari GitHub Releases, mengekstrak source beserta dependency Laravel, lalu menjalankan konfigurasi runtime dan Apache.
+
+Composer hanya dijalankan di GitHub Actions saat proses build. Composer tidak perlu dipasang pada server Windows.
+
+## 2. Persyaratan server
+
+- Windows 64-bit.
+- Windows PowerShell dan fitur Expand-Archive.
+- Koneksi internet saat instalasi untuk mengunduh paket, PHP, dan Apache.
+- Microsoft Visual C++ Redistributable x64 yang sesuai dengan binary runtime.
+
+Tidak diperlukan instalasi Composer, Git, Node.js, PHP global, Apache global, atau MySQL tambahan. PHP dan Apache ditempatkan di dalam folder Aminmart Connector.
+
+Microsoft Visual C++ Redistributable tetap menjadi prasyarat sistem Windows untuk menjalankan binary Apache/PHP. Installer tidak menghentikan atau mengubah service XAMPP/POS.
+
+## 3. Hasil akhir
+
+Pengaturan layanan:
 
 - Protokol: HTTP.
 - Port: TCP 4514.
@@ -21,26 +46,40 @@ Contoh alamat API:
 http://192.168.21.9:4514/api/transaksi-cashless
 ```
 
-Alamat IP di atas hanya contoh. Client menggunakan alamat IPv4 LAN yang sudah dimiliki server POS. Aplikasi tidak menyimpan IP server secara permanen dan tidak perlu menambahkan IP baru ke network adapter.
+Alamat IP di atas hanya contoh. Client harus menggunakan IPv4 LAN server yang sebenarnya. Listener tetap 0.0.0.0:4514.
 
-Listener menggunakan `0.0.0.0:4514`, sehingga menerima koneksi melalui seluruh interface IPv4 server. Atur Windows Firewall agar TCP 4514 hanya dapat diakses dari jaringan internal yang dipercaya.
+## 4. Lokasi instalasi
 
-## 2. Lokasi instalasi bebas
+Installer meminta lokasi folder dan secara default menggunakan:
 
-Aplikasi dapat ditempatkan pada drive lokal mana pun yang dapat ditulis, misalnya:
+```text
+C:\\AminmartConnector
+```
+
+Aplikasi dapat ditempatkan pada drive lokal lain, misalnya:
 
 ```text
 D:\\Apps\\AminmartConnector
-E:\\Services\\AminmartConnector
+F:\\PIA\\Aminmart\\AminmartConnector
 ```
 
-Tidak ada path yang dikunci ke drive C:. Script instalasi membentuk konfigurasi berdasarkan lokasi folder aktual.
+Jangan memasang aplikasi di dalam folder database POS.
 
-Jangan memasang aplikasi di dalam folder database POS. Folder database POS harus tetap menjadi sumber data read-only.
+Jika folder tujuan sudah berisi instalasi Aminmart Connector, installer akan mencoba menghentikan hanya proses milik instalasi tersebut, lalu memindahkan folder lama menjadi backup. Jika proses lama gagal dihentikan atau tidak memiliki skrip stop yang dikenali, installer membatalkan penggantian folder. Proses PHP/Apache XAMPP POS tidak menjadi target.
 
-## 3. Struktur folder
+## 5. Langkah instalasi
 
-Setelah runtime dipasang, struktur utamanya menjadi:
+1. Unduh `INSTALLER_AMINMART.bat` dari URL pada bagian 1.
+2. Simpan file tersebut di komputer server.
+3. Klik dua kali file installer.
+4. Masukkan folder instalasi yang diinginkan.
+5. Tunggu paket produksi diunduh dan diekstrak.
+6. Masukkan folder database MyISAM POS yang berisi `djual.frm`.
+7. Tunggu runtime PHP dan Apache disiapkan serta konfigurasi Apache divalidasi.
+
+Paket produksi harus berisi folder `vendor`. Jika dependency tidak tersedia, installer akan berhenti dan tidak meminta pengguna menjalankan Composer.
+
+## 6. Struktur folder utama
 
 ```text
 AminmartConnector/
@@ -55,133 +94,39 @@ AminmartConnector/
 │   └── windows/
 ├── runtime/
 │   ├── apache/
-│   │   ├── bin/
-│   │   ├── conf/
-│   │   ├── modules/
-│   │   └── logs/
 │   ├── php/
-│   │   ├── php.exe
-│   │   ├── php-cgi.exe
-│   │   ├── php.ini
-│   │   └── ext/
 │   ├── downloads/
 │   ├── state/
 │   └── temp/
-├── deploy/
-│   └── windows/
 └── logs/
 ```
 
-Folder instalasi adalah root proyek Laravel yang berisi file `artisan`, `composer.json`, folder `app`, dan folder `public`. Folder `deploy/windows` berada di dalam root proyek tersebut.
+Folder `vendor` disiapkan di GitHub Actions dan ikut dalam paket ZIP. PHP dan Apache diunduh saat instalasi dan diekstrak di dalam folder `runtime`.
 
-## 4. Persyaratan
+## 7. Menjalankan layanan
 
-- Windows 64-bit.
-- Akses internet saat mengunduh runtime.
-- PowerShell tersedia.
-- Microsoft Visual C++ Redistributable x64 yang sesuai dengan paket Apache dan PHP.
-- PHP 8.3 x64 NTS.
-- Apache Lounge 2.4.72 x64 VS18.
-- File proyek Laravel 12 lengkap, termasuk folder `vendor`.
-
-PHP NTS dipilih karena PHP dijalankan melalui FastCGI, bukan dimuat sebagai modul langsung ke Apache. Dokumentasi PHP menjelaskan bahwa NTS ditujukan untuk FastCGI/CLI, sedangkan TS digunakan untuk PHP yang dimuat sebagai modul web server.
-
-## 5. Langkah instalasi
-
-### Langkah 1 - Salin aplikasi
-
-Salin seluruh repository/proyek Laravel Aminmart Connector ke folder pilihan, misalnya:
-
-```text
-D:\\Apps\\AminmartConnector
-```
-
-Pastikan file `artisan`, `composer.json`, folder `app`, dan folder `public` berada langsung di root folder tersebut. Jangan membuat subfolder `application`.
-
-### Langkah 2 - Siapkan konfigurasi Laravel
-
-Buat file `.env` dari `.env.example`, kemudian atur minimal:
-
-```dotenv
-APP_ENV=production
-APP_DEBUG=false
-APP_URL=http://SERVER-LAN-IP:4514
-
-AMINMART_DATABASE_PATH="D:/LokasiDatabasePOS/INVENTORY"
-AMINMART_INDEX_PATH="D:/Apps/AminmartConnector/storage/app/aminmart/indexes"
-```
-
-Ganti alamat IP dan path sesuai kondisi server. Pastikan `AMINMART_INDEX_PATH` berada di luar folder sumber MyISAM.
-
-Pastikan `APP_KEY` sudah terisi. Jika belum, buat menggunakan PHP CLI dari root aplikasi:
-
-```bat
-runtime\\php\\php.exe artisan key:generate
-```
-
-### Langkah 3 - Unduh Apache dan PHP
-
-Jalankan:
-
-```text
-deploy\\windows\\download-runtime.bat
-```
-
-Script mengunduh paket dari penyedia distribusi, memeriksa SHA-256, lalu mengekstraknya ke folder `runtime`.
-
-Versi runtime yang dipatok:
-
-| Komponen | Versi | Jenis |
-|---|---|---|
-| Apache | 2.4.72 | Windows x64, VS18 |
-| PHP | 8.3.38 | Windows x64, NTS, VS16 |
-
-Unduhan PHP berasal dari situs resmi PHP Windows. Binary Apache Windows disediakan oleh Apache Lounge; proyek Apache HTTP Server sendiri mendistribusikan source code, bukan binary Windows resmi.
-
-Jika checksum tidak sesuai, script menghentikan proses dan menghapus arsip yang tidak cocok.
-
-### Langkah 4 - Buat konfigurasi Apache
-
-Jalankan:
-
-```text
-deploy\\windows\\install.bat
-```
-
-Script membuat konfigurasi Apache berdasarkan lokasi folder aktual. Listener ditetapkan pada TCP 4514 dan tidak mengubah konfigurasi XAMPP.
-
-### Langkah 5 - Jalankan server
-
-Jalankan:
+Setelah instalasi berhasil, jalankan:
 
 ```text
 deploy\\windows\\start.bat
 ```
 
-Script menjalankan PHP FastCGI pada loopback internal port 9000, kemudian menjalankan Apache Aminmart Connector pada TCP 4514.
-
-Tidak perlu menjalankan `php artisan serve` dan tidak perlu menyalakan MySQL.
-
-### Langkah 6 - Hentikan atau periksa status
-
-Gunakan:
+Periksa status dan hentikan layanan menggunakan:
 
 ```text
 deploy\\windows\\status.bat
 deploy\\windows\\stop.bat
 ```
 
-Script stop hanya ditujukan untuk proses runtime Aminmart Connector, bukan Apache XAMPP POS.
+Installer tidak menjalankan server secara otomatis. PHP FastCGI menggunakan loopback internal 127.0.0.1:9000, sedangkan Apache menerima koneksi pada TCP 4514.
 
-## 6. Port dan jaringan
+## 8. Port dan jaringan
 
 Port aplikasi ditetapkan TCP 4514. Script tidak melakukan pemeriksaan port, tidak memilih port pengganti, dan tidak mengubah konfigurasi jika port sedang dipakai aplikasi lain.
 
-Jika port 4514 sudah digunakan, Apache tidak dapat melakukan binding. Pesan kegagalan akan tercatat pada log Apache.
+Atur Windows Firewall agar TCP 4514 hanya dapat diakses dari jaringan internal yang dipercaya. API belum menggunakan autentikasi token dan tidak boleh diekspos ke internet publik.
 
-Buat aturan Windows Firewall untuk mengizinkan TCP 4514 hanya dari subnet atau alamat perangkat internal yang membutuhkan akses. Jangan membuka endpoint ini ke internet publik karena API belum menggunakan autentikasi token.
-
-## 7. Direktori yang harus dapat ditulis
+## 9. Direktori yang harus dapat ditulis
 
 Akun Windows yang menjalankan Apache/PHP harus memiliki hak tulis pada:
 
@@ -194,18 +139,18 @@ Akun Windows yang menjalankan Apache/PHP harus memiliki hak tulis pada:
 
 Akun tersebut cukup diberi hak baca pada file sumber POS.
 
-## 8. Keamanan dan batasan
+## 10. Keamanan dan batasan
 
 - Jangan memodifikasi file `.frm`, `.MYD`, atau `.MYI` POS.
 - Jangan menyimpan cache, index, log, atau file sementara di folder database POS.
 - Jangan menjalankan MySQL tambahan.
 - Jangan mengubah atau menghentikan service XAMPP POS.
 - Jangan mengekspos TCP 4514 ke internet publik.
-- Pastikan Microsoft Visual C++ Redistributable x64 yang diperlukan sudah terpasang.
+- Pastikan Microsoft Visual C++ Redistributable x64 yang diperlukan tersedia.
 - Validasi pembacaan data pada salinan offline sebelum menghubungkan aplikasi ke database POS aktif.
 
-## 9. Status paket
+## 11. Status pengujian
 
-Repository menyediakan script pengunduhan, checksum, konfigurasi Apache, dan launcher Windows. Binary Apache dan PHP diunduh saat proses penyiapan runtime, bukan disimpan sebagai file binary di Git.
+GitHub Actions membangun paket produksi dengan Composer dan menyertakan folder `vendor`. Build berhasil hanya membuktikan paket berhasil dibuat, bukan bahwa instalasi dan startup sudah teruji pada server Windows target.
 
-Script dan konfigurasi perlu diuji pada server Windows target sebelum digunakan untuk operasional POS. Belum ada klaim bahwa proses instalasi dan startup telah berhasil diuji pada server tersebut.
+Lakukan pengujian instalasi, startup, status layanan, dan endpoint API pada server Windows sebelum digunakan untuk operasional POS.
