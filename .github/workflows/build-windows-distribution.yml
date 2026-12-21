@@ -1,0 +1,45 @@
+name: Build Aminmart Offline Distribution
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Prepare distribution
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $stage = Join-Path $env:RUNNER_TEMP "AminmartConnector"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item -Path (Join-Path $env:GITHUB_WORKSPACE "*") -Destination $stage -Recurse -Force
+          if (Test-Path (Join-Path $stage ".git"))
+          {
+              Remove-Item (Join-Path $stage ".git") -Recurse -Force
+          }
+          @'
+          @echo off
+          setlocal
+          call "%~dp0deploy\windows\INSTALL-AMINMART.bat"
+          '@ | Set-Content -Path (Join-Path $stage "INSTALL-AMINMART.bat") -Encoding ASCII
+          $zip = Join-Path $env:GITHUB_WORKSPACE "AminmartConnector-Windows.zip"
+          Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip -CompressionLevel Optimal
+          Write-Host "Package created: $zip"
+
+      - name: Upload distribution ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: AminmartConnector-Windows
+          path: AminmartConnector-Windows.zip
+          if-no-files-found: error
+          retention-days: 30
