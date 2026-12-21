@@ -1,15 +1,15 @@
 param(
-    [string]$PackageRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\\..")).Path
+    [string]$PackageRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 )
 
 $ErrorActionPreference = "Stop"
 
 $root = [System.IO.Path]::GetFullPath($PackageRoot)
-$apacheRoot = Join-Path $root "runtime\\apache"
-$apacheConfig = Join-Path $apacheRoot "conf\\httpd.conf"
-$httpd = Join-Path $apacheRoot "bin\\httpd.exe"
-$phpCgi = Join-Path $root "runtime\\php\\php-cgi.exe"
-$phpPidFile = Join-Path $root "runtime\\state\\php-cgi.pid"
+$apacheRoot = Join-Path $root "runtime\apache"
+$apacheConfig = Join-Path $apacheRoot "conf\httpd.conf"
+$httpd = Join-Path $apacheRoot "bin\httpd.exe"
+$phpCgi = Join-Path $root "runtime\php\php-cgi.exe"
+$phpPidFile = Join-Path $root "runtime\state\php-cgi.pid"
 
 function Get-OwnedPhpProcesses
 {
