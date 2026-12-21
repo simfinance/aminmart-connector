@@ -61,6 +61,7 @@ class AminmartCashlessTransactionApiTest extends TestCase
             ->assertJsonPath('request.unit_id', '005')
             ->assertJsonPath('request.kasir_id', 'S01')
             ->assertJsonPath('data.transaction_count', 1)
+            ->assertJsonPath('data.total_transaksi', 4000)
             ->assertJsonPath(
                 'data.transactions.0.transaction_number',
                 '01-260501/00019'
