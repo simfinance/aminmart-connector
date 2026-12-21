@@ -4,14 +4,14 @@ setlocal EnableExtensions
 title Aminmart Connector - Installer
 
 echo ============================================================
-echo              AMINMART CONNECTOR INSTALLER
+echo              AMINMART CONNECTOR INSTALLER v2
 echo ============================================================
 echo.
 echo Installer ini akan memasang aplikasi dari awal:
 echo 1. Mengunduh source terbaru dari GitHub branch main.
 echo 2. Mengunduh dan mengekstrak Apache serta PHP.
 echo 3. Memasang dependency Laravel.
-echo 4. Membuat konfigurasi Laravel dan Apache.
+echo 4. Membuat konfigurasi Laravel dan Apache.\necho 5. Memvalidasi konfigurasi Apache sebelum server dijalankan.
 echo.
 echo Persyaratan:
 echo - Git for Windows dengan akses ke repository privat.
