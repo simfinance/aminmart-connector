@@ -49,14 +49,16 @@ function Get-OwnedApacheProcesses
     )
 }
 
-if ((Test-Path -LiteralPath $httpd) -and (Test-Path -LiteralPath $apacheConfig))
+# Apache is launched as an application-owned process, not as a Windows service.
+# Stop only processes whose executable and command line match this installation.
+$apacheProcesses = @(Get-OwnedApacheProcesses)
+
+foreach ($process in $apacheProcesses)
 {
-    $apacheArguments = '-d "' + $apacheRoot + '" -f "' + $apacheConfig + '" -k stop'
-
-    Start-Process -FilePath $httpd -ArgumentList $apacheArguments -WorkingDirectory $apacheRoot -Wait -NoNewWindow -ErrorAction SilentlyContinue
-
-    Start-Sleep -Seconds 2
+    Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue
 }
+
+Start-Sleep -Seconds 2
 
 $phpProcesses = @(Get-OwnedPhpProcesses)
 
