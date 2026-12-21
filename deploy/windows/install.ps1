@@ -13,7 +13,7 @@ $configPath = Join-Path $apacheRoot "conf\\httpd.conf"
 
 if (-not (Test-Path (Join-Path $appRoot "public\\index.php")))
 {
-    throw "Folder application belum berisi project Laravel Aminmart Connector."
+    throw "Folder instalasi belum berisi project Laravel Aminmart Connector."
 }
 
 if (-not (Test-Path (Join-Path $appRoot "vendor\\autoload.php")))
