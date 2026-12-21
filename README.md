@@ -143,18 +143,12 @@ The tests should use temporary files and do not require access to a live POS dat
 The FRM reader, dynamic-record scanner, packed-row decoder, transaction finder, and index have been developed against the supplied POS sample. The user must run the Laravel test suite locally after pulling changes. The application has not been independently executed in this development environment.
 
 
-## Portable Windows deployment
+## Penerapan Windows Portable
 
-A portable Windows hosting scaffold is available in [deploy/windows](deploy/windows/README.md).
+Panduan instalasi Windows berbahasa Indonesia tersedia di [deploy/windows/README.md](deploy/windows/README.md).
 
-The deployment profile uses a dedicated Apache + PHP FastCGI runtime, independent of XAMPP, with a fixed listener on `0.0.0.0:4514`. Clients call:
+Paket menjalankan Apache mandiri dan PHP FastCGI terpisah dari XAMPP POS. Pengaturan jaringan tetap TCP 4514 dengan binding `0.0.0.0). IP server mengikuti alamat IPv4 LAN yang sudah dikonfigurasi pada Windows; tidak perlu mengunci IP atau menambahkan IP baru.
 
-```text
-http://SERVER-LAN-IP:4514/api/transaksi-cashless
-```
+Runtime Apache dan PHP dapat diunduh melalui `deploy/windows/download-runtime.bat`. Script memeriksa SHA-256 arsip sebelum mengekstraknya. Binary tidak disimpan di Git. Paket dapat ditempatkan di drive lokal selain C:.
 
-The listener follows the server's configured LAN IPv4 addresses; no server IP is hardcoded. The package can be placed on a writable local drive other than C:. It does not start or modify the POS MySQL service and does not edit the existing XAMPP Apache configuration.
-
-The repository contains the configuration template and Windows launcher scripts, not the Apache/PHP binary distributions. Those runtime binaries must be included when assembling the deployable package. The launcher does not probe port availability or select a fallback port. If TCP 4514 is already occupied, Apache will fail to bind and report the error in its log.
-
-Restrict inbound TCP 4514 with Windows Firewall to the trusted internal POS network. The API has no token authentication and must not be exposed to the public internet.
+Aplikasi tidak mengubah konfigurasi Apache XAMPP dan tidak menjalankan MySQL tambahan. Batasi akses TCP 4514 melalui Windows Firewall hanya untuk jaringan internal yang dipercaya. API belum menggunakan token autentikasi dan tidak boleh diekspos ke internet publik.
