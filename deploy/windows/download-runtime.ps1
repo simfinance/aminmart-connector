@@ -118,8 +118,8 @@ if (-not (Test-Path -LiteralPath $phpProductionIni))
 Copy-Item -LiteralPath $phpProductionIni -Destination $phpIni -Force
 
 $iniContent = Get-Content -Raw -LiteralPath $phpIni
-$normalizedPhpRoot = $phpRoot.Replace("\\", "/")
-$iniContent = $iniContent -replace '(?m)^;?\s*extension_dir\s*=.*
+$normalizedPhpRoot = $phpRoot.Replace("\", "/")
+$iniContent = $iniContent -replace '(?m)^;?\s*extension_dir\s*=.*$', ('extension_dir = "' + $normalizedPhpRoot + '/ext"')
 
 $iniContent += @"
 
@@ -139,6 +139,56 @@ extension=zip
 "@
 
 Set-Content -LiteralPath $phpIni -Value $iniContent -Encoding ASCII
+
+$requiredPhpExtensions = @(
+    "php_curl.dll",
+    "php_dom.dll",
+    "php_fileinfo.dll",
+    "php_mbstring.dll",
+    "php_openssl.dll",
+    "php_pdo_sqlite.dll",
+    "php_simplexml.dll",
+    "php_sqlite3.dll",
+    "php_xml.dll",
+    "php_xmlreader.dll",
+    "php_xmlwriter.dll",
+    "php_zip.dll"
+)
+
+foreach ($extension in $requiredPhpExtensions)
+{
+    $extensionPath = Join-Path $phpRoot "ext\$extension"
+
+    if (-not (Test-Path -LiteralPath $extensionPath))
+    {
+        throw "Ekstensi PHP wajib tidak ditemukan: $extensionPath"
+    }
+}
+
+$requiredApacheModules = @(
+    "mod_mpm_winnt.so",
+    "mod_authz_core.so",
+    "mod_authz_host.so",
+    "mod_dir.so",
+    "mod_mime.so",
+    "mod_log_config.so",
+    "mod_rewrite.so",
+    "mod_proxy.so",
+    "mod_proxy_fcgi.so",
+    "mod_headers.so",
+    "mod_env.so",
+    "mod_setenvif.so"
+)
+
+foreach ($module in $requiredApacheModules)
+{
+    $modulePath = Join-Path $apacheRoot "modules\$module"
+
+    if (-not (Test-Path -LiteralPath $modulePath))
+    {
+        throw "Modul Apache wajib tidak ditemukan: $modulePath"
+    }
+}
 
 $requiredPhpExtensions = @(
     "php_curl.dll",
@@ -197,6 +247,7 @@ Write-Host "Runtime berhasil dipasang:"
 Write-Host "Apache: Apache Lounge 2.4.72 x64 VS18"
 Write-Host "PHP: PHP 8.3.38 x64 NTS"
 Write-Host "Lokasi: $runtimeRoot"
+Write-Host "PHP extension_dir: $phpRoot\ext"
 Write-Host "PHP extension_dir: $phpRoot\\ext"
 Write-Host ""
 Write-Host "Pastikan Microsoft Visual C++ Redistributable x64 yang sesuai sudah tersedia."
