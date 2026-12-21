@@ -13,7 +13,8 @@ $phpPidFile = Join-Path $root "runtime\state\php-cgi.pid"
 
 if ((Test-Path $httpd) -and (Test-Path $apacheConfig))
 {
-    Start-Process -FilePath $httpd -ArgumentList @("-d", $apacheRoot, "-f", $apacheConfig, "-k", "stop") -WorkingDirectory $apacheRoot -Wait -NoNewWindow
+    $apacheArguments = '-d "' + $apacheRoot + '" -f "' + $apacheConfig + '" -k stop'
+    Start-Process -FilePath $httpd -ArgumentList $apacheArguments -WorkingDirectory $apacheRoot -Wait -NoNewWindow
 }
 
 if (Test-Path $phpPidFile)
