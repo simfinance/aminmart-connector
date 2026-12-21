@@ -9,28 +9,26 @@ echo ============================================================
 echo              AMINMART CONNECTOR INSTALLER
 echo ============================================================
 echo.
-echo Installer dijalankan dari paket ZIP Aminmart Connector.
+echo Paket aplikasi sudah dilengkapi dependency Laravel.
 echo Lokasi aplikasi: %TARGET%
 echo.
 echo Persyaratan:
-echo - Composer.
-echo - Koneksi internet untuk dependency dan runtime.
+echo - Koneksi internet untuk mengunduh runtime Apache dan PHP.
 echo - Microsoft Visual C++ Redistributable x64 yang sesuai.
 echo.
-echo Git dan akun GitHub tidak diperlukan.
+echo Composer, Git, Node.js, dan akun GitHub tidak diperlukan.
 echo Installer tidak mengubah atau menjalankan MySQL maupun Apache XAMPP.
 echo Port aplikasi tetap TCP 4514.
 echo.
 
-where composer >nul 2>&1
-if errorlevel 1 (
-    echo [GAGAL] Composer tidak ditemukan. Pasang Composer terlebih dahulu.
+if not exist "%TARGET%\artisan" (
+    echo [GAGAL] File aplikasi Laravel tidak ditemukan.
     goto :failed
 )
 
-if not exist "%TARGET%\artisan" (
-    echo [GAGAL] File aplikasi Laravel tidak ditemukan.
-    echo Pastikan ZIP diekstrak utuh sebelum installer dijalankan.
+if not exist "%TARGET%\vendor\autoload.php" (
+    echo [GAGAL] Dependency Laravel tidak ditemukan dalam paket.
+    echo Silakan unduh ulang paket distribusi dari installer resmi.
     goto :failed
 )
 
@@ -57,14 +55,11 @@ if not defined SOURCE_PATH (
 )
 
 set "AMINMART_SOURCE_PATH=%SOURCE_PATH%"
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$p = (Resolve-Path -LiteralPath $env:AMINMART_SOURCE_PATH -ErrorAction Stop).Path; if (-not (Test-Path -LiteralPath (Join-Path $p 'djual.frm'))) { throw 'File djual.frm tidak ditemukan pada folder sumber.' }; $e = Get-Content -Raw '.env'; $e = $e -replace '(?m)^APP_ENV=.*$', 'APP_ENV=production'; $e = $e -replace '(?m)^APP_DEBUG=.*$', 'APP_DEBUG=false'; $e = $e -replace '(?m)^APP_URL=.*$', 'APP_URL=http://SERVER-LAN-IP:4514'; $e = $e -replace '(?m)^SESSION_DRIVER=.*$', 'SESSION_DRIVER=file'; $e = $e -replace '(?m)^CACHE_STORE=.*$', 'CACHE_STORE=file'; $e = $e -replace '(?m)^QUEUE_CONNECTION=.*$', 'QUEUE_CONNECTION=sync'; $e = $e -replace '(?m)^AMINMART_DATABASE_PATH=.*$', ('AMINMART_DATABASE_PATH="' + $p.Replace('\','/') + '"'); $e = $e -replace '(?m)^AMINMART_INDEX_PATH=.*$', 'AMINMART_INDEX_PATH=storage/app/aminmart/indexes'; Set-Content -Path '.env' -Value $e -Encoding UTF8"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$p = (Resolve-Path -LiteralPath $env:AMINMART_SOURCE_PATH -ErrorAction Stop).Path; if (-not (Test-Path -LiteralPath (Join-Path $p 'djual.frm'))) { throw 'File djual.frm tidak ditemukan pada folder sumber.' }; $e = Get-Content -Raw '.env'; $e = $e -replace '(?m)^APP_ENV=.*$', 'APP_ENV=production'; $e = $e -replace '(?m)^APP_DEBUG=.*$', 'APP_DEBUG=false'; $e = $e -replace '(?m)^APP_URL=.*$', 'APP_URL=http://SERVER-LAN-IP:4514'; $e = $e -replace '(?m)^SESSION_DRIVER=.*$', 'SESSION_DRIVER=file'; $e = $e -replace '(?m)^CACHE_STORE=.*$', 'CACHE_STORE=file'; $e = $e -replace '(?m)^QUEUE_CONNECTION=.*$', 'QUEUE_CONNECTION=sync'; $e = $e -replace '(?m)^AMINMART_DATABASE_PATH=.*$', ('AMINMART_DATABASE_PATH=\"' + $p.Replace('\','/') + '\"'); $e = $e -replace '(?m)^AMINMART_INDEX_PATH=.*$', 'AMINMART_INDEX_PATH=storage/app/aminmart/indexes'; Set-Content -Path '.env' -Value $e -Encoding UTF8"
 if errorlevel 1 goto :failed
 
 echo.
-echo [3/4] Memasang dependency Laravel...
-composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
-if errorlevel 1 goto :failed
-
+echo [3/4] Membuat application key...
 runtime\php\php.exe artisan key:generate --force
 if errorlevel 1 goto :failed
 
