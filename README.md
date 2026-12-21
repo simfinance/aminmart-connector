@@ -145,10 +145,14 @@ The FRM reader, dynamic-record scanner, packed-row decoder, transaction finder, 
 
 ## Penerapan Windows Portable
 
-Panduan instalasi Windows berbahasa Indonesia tersedia di [deploy/windows/README.md](deploy/windows/README.md).
+Instalasi server Windows menggunakan satu file `INSTALLER_AMINMART.bat`:
 
-Paket menjalankan Apache mandiri dan PHP FastCGI terpisah dari XAMPP POS. Pengaturan jaringan tetap TCP 4514 dengan binding `0.0.0.0). IP server mengikuti alamat IPv4 LAN yang sudah dikonfigurasi pada Windows; tidak perlu mengunci IP atau menambahkan IP baru.
+`https://raw.githubusercontent.com/simfinance/aminmart-connector/main/INSTALLER_AMINMART.bat`
 
-Runtime Apache dan PHP dapat diunduh melalui `deploy/windows/download-runtime.bat`. Script memeriksa SHA-256 arsip sebelum mengekstraknya. Binary tidak disimpan di Git. Paket dapat ditempatkan di drive lokal selain C:.
+Installer mengunduh paket produksi dari GitHub Releases. Paket tersebut sudah berisi source Laravel dan folder `vendor` hasil Composer install yang dijalankan di GitHub Actions. Composer, Git, dan Node.js tidak perlu dipasang di server.
 
-Aplikasi tidak mengubah konfigurasi Apache XAMPP dan tidak menjalankan MySQL tambahan. Batasi akses TCP 4514 melalui Windows Firewall hanya untuk jaringan internal yang dipercaya. API belum menggunakan token autentikasi dan tidak boleh diekspos ke internet publik.
+PHP 8.3 NTS dan Apache Lounge diunduh saat instalasi, lalu ditempatkan di dalam folder `runtime` Aminmart Connector. Tidak ada MySQL tambahan dan konfigurasi Apache XAMPP POS tidak diubah. Microsoft Visual C++ Redistributable x64 yang sesuai tetap menjadi prasyarat runtime Windows.
+
+Pengaturan jaringan tetap TCP 4514 dengan binding `0.0.0.0`. Client menggunakan alamat IPv4 LAN server yang sebenarnya. Batasi akses TCP 4514 melalui Windows Firewall hanya untuk jaringan internal yang dipercaya. API belum menggunakan token autentikasi dan tidak boleh diekspos ke internet publik.
+
+Panduan lengkap tersedia di [deploy/windows/README.md](deploy/windows/README.md). Build paket produksi dijalankan otomatis melalui GitHub Actions dan dipublikasikan sebagai asset pada GitHub Release `windows-latest`.
