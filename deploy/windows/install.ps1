@@ -26,10 +26,10 @@ New-Item -ItemType Directory -Force -Path (Join-Path $apacheRoot "logs") | Out-N
 
 $template = Get-Content -Raw -Path $templatePath
 $replacements = @{
-    "@AMINMART_ROOT@" = $root.Replace("\\", "/")
-    "@AMINMART_APP@" = $appRoot.Replace("\\", "/")
-    "@AMINMART_APACHE@" = $apacheRoot.Replace("\\", "/")
-    "@AMINMART_LOGS@" = $logsRoot.Replace("\\", "/")
+    "@AMINMART_ROOT@" = $root.Replace("\", "/")
+    "@AMINMART_APP@" = $appRoot.Replace("\", "/")
+    "@AMINMART_APACHE@" = $apacheRoot.Replace("\", "/")
+    "@AMINMART_LOGS@" = $logsRoot.Replace("\", "/")
 }
 
 foreach ($key in $replacements.Keys)
