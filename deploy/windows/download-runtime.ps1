@@ -118,16 +118,34 @@ if (-not (Test-Path $phpProductionIni))
 Copy-Item -Path $phpProductionIni -Destination $phpIni -Force
 
 $iniContent = Get-Content -Raw -Path $phpIni
-$iniContent = $iniContent -replace ';extension_dir = "ext"', 'extension_dir = "ext"'
+$iniContent = $iniContent -replace '(?m)^;?\s*extension_dir\s*=\s*"ext"\s*
+
+Set-Content -Path $phpIni -Value $iniContent -Encoding ASCII
+
+Remove-Item $apacheExtract, $phpExtract -Recurse -Force
+
+Write-Host ""
+Write-Host "Runtime berhasil dipasang:"
+Write-Host "Apache: Apache Lounge 2.4.72 x64 VS18"
+Write-Host "PHP: PHP 8.3.38 x64 NTS"
+Write-Host "Lokasi: $runtimeRoot"
+Write-Host ""
+Write-Host "Pastikan Microsoft Visual C++ Redistributable x64 yang sesuai sudah tersedia."
+, 'extension_dir = "ext"'
 $iniContent += @"
 
 ; Ekstensi yang diperlukan Aminmart Connector dan Laravel.
 extension=curl
+extension=dom
 extension=fileinfo
 extension=mbstring
 extension=openssl
 extension=pdo_sqlite
+extension=simplexml
 extension=sqlite3
+extension=xml
+extension=xmlreader
+extension=xmlwriter
 extension=zip
 "@
 
