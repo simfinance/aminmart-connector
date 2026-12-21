@@ -150,3 +150,26 @@ DNS lookup failure for: 127.0.0.1:9000f:
 **Hasil pengujian runtime:** belum diuji pada komputer pengguna. Perlu verifikasi setelah installer memperbarui konfigurasi Apache dan Apache direstart.
 
 **Catatan:** analisis ini konsisten dengan akhiran `9000f:` pada error dan path instalasi drive F:, tetapi harus dikonfirmasi melalui pengujian setelah konfigurasi diperbarui.
+
+### 7. stop.bat memanggil Apache sebagai Windows Service — diperbaiki di skrip
+
+**Error yang dilaporkan:**
+
+```text
+AH00436: No installed service named "Apache2.4".
+```
+
+**Penyebab terverifikasi:** `deploy/windows/stop.ps1` masih menjalankan `httpd.exe ... -k stop`, yaitu perintah kontrol Windows Service. Apache Aminmart Connector sekarang dijalankan sebagai proses mandiri, bukan Windows Service.
+
+**Perbaikan di `deploy/windows/stop.ps1`:**
+- Menghapus pemanggilan `httpd.exe -k stop`.
+- Mengambil proses Apache hanya jika executable path cocok dengan runtime Apache milik instalasi ini dan command line memuat konfigurasi instalasi ini.
+- Menghentikan hanya proses Apache yang cocok tersebut.
+- Mempertahankan penghentian PHP FastCGI yang juga dibatasi ke executable milik instalasi ini.
+- Pemeriksaan proses tersisa tetap dilakukan sebelum skrip menyatakan stop berhasil.
+
+**Commit:** `6b0a28924fea6d3f863185e467cb67ffb973b7e4`
+
+**Status build:** menunggu GitHub Actions.
+
+**Hasil pengujian runtime:** belum diuji pada komputer pengguna. Pastikan setelah pembaruan, stop.bat menghentikan Apache Aminmart Connector dan tidak menghentikan Apache XAMPP/POS.
