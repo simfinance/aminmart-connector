@@ -1,0 +1,120 @@
+param(
+    [string]$PackageRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\\..")).Path
+)
+
+$ErrorActionPreference = "Stop"
+
+$root = [System.IO.Path]::GetFullPath($PackageRoot)
+$runtimeRoot = Join-Path $root "runtime"
+$apacheRoot = Join-Path $runtimeRoot "apache"
+$phpRoot = Join-Path $runtimeRoot "php"
+$downloadRoot = Join-Path $runtimeRoot "downloads"
+$tempRoot = Join-Path $runtimeRoot "temp"
+
+$apacheUrl = "https://www.apachelounge.com/download/VS18/binaries/httpd-2.4.72-261209-Win64-VS18.zip"
+$apacheFile = Join-Path $downloadRoot "apache-2.4.72-win64-vs18.zip"
+$apacheSha256 = "12940BA85884332B3CBF6C0E3B03DD74819087DF6BC42032B4105B7D847C61A2"
+
+$phpUrl = "https://downloads.php.net/~windows/releases/archives/php-8.3.38-nts-Win32-vs16-x64.zip"
+$phpFile = Join-Path $downloadRoot "php-8.3.38-nts-win32-vs16-x64.zip"
+$phpSha256 = "609140C75D5A7AF995AB350BE3F5A0013940B9C36BFB5D7396CE11C94A50CA03"
+
+New-Item -ItemType Directory -Force -Path $downloadRoot | Out-Null
+New-Item -ItemType Directory -Force -Path $tempRoot | Out-Null
+
+function Get-VerifiedArchive
+{
+    param(
+        [string]$Url,
+        [string]$Destination,
+        [string]$ExpectedSha256
+    )
+
+    if (-not (Test-Path $Destination))
+    {
+        Write-Host "Mengunduh $([System.IO.Path]::GetFileName($Destination))..."
+        Invoke-WebRequest -Uri $Url -OutFile $Destination
+    }
+
+    $actualHash = (Get-FileHash -Path $Destination -Algorithm SHA256).Hash
+
+    if ($actualHash -ne $ExpectedSha256)
+    {
+        Remove-Item $Destination -Force
+        throw "Checksum SHA-256 tidak cocok untuk $Destination."
+    }
+}
+
+Get-VerifiedArchive -Url $apacheUrl -Destination $apacheFile -ExpectedSha256 $apacheSha256
+Get-VerifiedArchive -Url $phpUrl -Destination $phpFile -ExpectedSha256 $phpSha256
+
+$apacheExtract = Join-Path $tempRoot "apache"
+$phpExtract = Join-Path $tempRoot "php"
+
+Remove-Item $apacheExtract, $phpExtract -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force -Path $apacheExtract, $phpExtract | Out-Null
+
+Expand-Archive -Path $apacheFile -DestinationPath $apacheExtract -Force
+Expand-Archive -Path $phpFile -DestinationPath $phpExtract -Force
+
+$apacheSource = Join-Path $apacheExtract "Apache24"
+
+if (-not (Test-Path (Join-Path $apacheSource "bin\\httpd.exe")))
+{
+    $apacheCandidate = Get-ChildItem -Path $apacheExtract -Directory | Where-Object {
+        Test-Path (Join-Path $_.FullName "bin\\httpd.exe")
+    } | Select-Object -First 1
+
+    if ($null -eq $apacheCandidate)
+    {
+        throw "Struktur paket Apache tidak dikenali."
+    }
+
+    $apacheSource = $apacheCandidate.FullName
+}
+
+if (-not (Test-Path (Join-Path $phpExtract "php-cgi.exe")))
+{
+    throw "Paket PHP tidak berisi php-cgi.exe."
+}
+
+New-Item -ItemType Directory -Force -Path $apacheRoot, $phpRoot | Out-Null
+
+Copy-Item -Path (Join-Path $apacheSource "*") -Destination $apacheRoot -Recurse -Force
+Copy-Item -Path (Join-Path $phpExtract "*") -Destination $phpRoot -Recurse -Force
+
+$phpProductionIni = Join-Path $phpRoot "php.ini-production"
+$phpIni = Join-Path $phpRoot "php.ini"
+
+if (-not (Test-Path $phpProductionIni))
+{
+    throw "php.ini-production tidak ditemukan pada paket PHP."
+}
+
+Copy-Item -Path $phpProductionIni -Destination $phpIni -Force
+
+$iniContent = Get-Content -Raw -Path $phpIni
+$iniContent = $iniContent -replace ';extension_dir = "ext"', 'extension_dir = "ext"'
+$iniContent += @"
+
+; Ekstensi yang diperlukan Aminmart Connector dan Laravel.
+extension=curl
+extension=fileinfo
+extension=mbstring
+extension=openssl
+extension=pdo_sqlite
+extension=sqlite3
+extension=zip
+"@
+
+Set-Content -Path $phpIni -Value $iniContent -Encoding ASCII
+
+Remove-Item $apacheExtract, $phpExtract -Recurse -Force
+
+Write-Host ""
+Write-Host "Runtime berhasil dipasang:"
+Write-Host "Apache: Apache Lounge 2.4.72 x64 VS18"
+Write-Host "PHP: PHP 8.3.38 x64 NTS"
+Write-Host "Lokasi: $runtimeRoot"
+Write-Host ""
+Write-Host "Pastikan Microsoft Visual C++ Redistributable x64 yang sesuai sudah tersedia."
