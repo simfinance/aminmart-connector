@@ -29,12 +29,26 @@ echo.
 echo Lokasi instalasi: %TARGET%
 echo.
 
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0deploy\windows\prepare-installation.ps1" -TargetPath "%TARGET%"
+set "PREPARE_SCRIPT=%TEMP%\AminmartPrepare-%RANDOM%-%RANDOM%.ps1"
+set "AMINMART_PREPARE_SCRIPT=%PREPARE_SCRIPT%"
+
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/simfinance/aminmart-connector/main/deploy/windows/prepare-installation.ps1' -OutFile $env:AMINMART_PREPARE_SCRIPT -UseBasicParsing"
 if errorlevel 1 (
+    echo.
+    echo [GAGAL] Skrip persiapan instalasi tidak dapat diunduh.
+    pause
+    exit /b 1
+)
+
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%PREPARE_SCRIPT%" -TargetPath "%TARGET%"
+set "PREPARE_RESULT=%ERRORLEVEL%"
+del "%PREPARE_SCRIPT%" >nul 2>&1
+
+if not "%PREPARE_RESULT%"=="0" (
     echo.
     echo [GAGAL] Paket tidak dapat disiapkan. Instalasi lama tidak akan ditimpa.
     pause
-    exit /b 1
+    exit /b %PREPARE_RESULT%
 )
 
 for %%I in ("%TARGET%") do set "TARGET=%%~fI"
