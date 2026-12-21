@@ -30,12 +30,9 @@ jobs:
           $ErrorActionPreference = "Stop"
           $stage = Join-Path $env:RUNNER_TEMP "AminmartConnector"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item -Path (Join-Path $env:GITHUB_WORKSPACE "*") -Destination $stage -Recurse -Force
-
-          if (Test-Path (Join-Path $stage ".git"))
-          {
-              Remove-Item (Join-Path $stage ".git") -Recurse -Force
-          }
+          Get-ChildItem -LiteralPath $env:GITHUB_WORKSPACE -Force |
+              Where-Object { $_.Name -ne ".git" } |
+              Copy-Item -Destination $stage -Recurse -Force
 
           if (Test-Path (Join-Path $stage ".env.example"))
           {
@@ -67,7 +64,13 @@ jobs:
           {
               Remove-Item $zip -Force
           }
-          Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip -CompressionLevel Optimal
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::CreateFromDirectory(
+              $stage,
+              $zip,
+              [System.IO.Compression.CompressionLevel]::Optimal,
+              $false
+          )
           Write-Host "Production package created: $zip"
 
       - name: Publish latest Windows package
