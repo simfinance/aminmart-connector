@@ -108,7 +108,7 @@ if (Test-Path $apachePidFile)
 
     if ($savedApachePid -match '^\d+$')
     {
-        $apacheProcess = Get-OwnedProcess -ExecutablePath $httpd -RequiredCommandLine "-f $apacheConfig" |
+        $apacheProcess = Get-OwnedProcess -ExecutablePath $httpd -RequiredCommandLine $apacheConfig |
             Where-Object { $_.ProcessId -eq [int]$savedApachePid } |
             Select-Object -First 1
     }
@@ -116,7 +116,7 @@ if (Test-Path $apachePidFile)
 
 if ($null -eq $apacheProcess)
 {
-    $apacheProcess = Get-OwnedProcess -ExecutablePath $httpd -RequiredCommandLine "-f $apacheConfig" |
+    $apacheProcess = Get-OwnedProcess -ExecutablePath $httpd -RequiredCommandLine $apacheConfig |
         Select-Object -First 1
 }
 
@@ -124,7 +124,8 @@ if ($null -eq $apacheProcess)
 {
     Remove-Item $apacheStdout, $apacheStderr -Force -ErrorAction SilentlyContinue
 
-    Start-Process -FilePath $httpd -ArgumentList @("-d", $apacheRoot, "-f", $apacheConfig, "-k", "start") -WorkingDirectory $apacheRoot -WindowStyle Hidden -RedirectStandardOutput $apacheStdout -RedirectStandardError $apacheStderr
+    $apacheArguments = '-d "' + $apacheRoot + '" -f "' + $apacheConfig + '" -k start'
+    Start-Process -FilePath $httpd -ArgumentList $apacheArguments -WorkingDirectory $apacheRoot -WindowStyle Hidden -RedirectStandardOutput $apacheStdout -RedirectStandardError $apacheStderr
 
     Start-Sleep -Seconds 2
 
@@ -140,7 +141,7 @@ if ($null -eq $apacheProcess)
         throw "PID file Apache tidak valid: $apachePidFile"
     }
 
-    $apacheProcess = Get-OwnedProcess -ExecutablePath $httpd -RequiredCommandLine "-f $apacheConfig" |
+    $apacheProcess = Get-OwnedProcess -ExecutablePath $httpd -RequiredCommandLine $apacheConfig |
         Where-Object { $_.ProcessId -eq [int]$apachePid } |
         Select-Object -First 1
 
