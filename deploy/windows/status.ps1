@@ -45,7 +45,7 @@ else
     Write-Host "PHP FastCGI : STOPPED"
 }
 
-$apacheProcess = Find-OwnedProcess -ExecutablePath $httpd -RequiredCommandLine "-f $apacheConfig"
+$apacheProcess = Find-OwnedProcess -ExecutablePath $httpd -RequiredCommandLine $apacheConfig
 
 if ($null -ne $apacheProcess)
 {
