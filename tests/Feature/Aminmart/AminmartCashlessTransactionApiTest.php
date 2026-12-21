@@ -25,6 +25,7 @@ class AminmartCashlessTransactionApiTest extends TestCase
                                 'F_JUAL' => '01-260501/00019',
                                 'KODE_BRG' => '0810357',
                                 'JUMLAH' => 2.0,
+                                'HRG_JUAL' => 2000,
                             ],
                         ],
                     ],
