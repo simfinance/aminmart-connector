@@ -1,56 +1,209 @@
-# Aminmart Connector - Windows Portable Runtime
+# Aminmart Connector - Panduan Instalasi Windows
 
-Fixed listener: TCP 4514 on 0.0.0.0.
-Client URL: http://SERVER-LAN-IP:4514/api/transaksi-cashless
+Dokumen ini menjelaskan cara memasang Aminmart Connector sebagai aplikasi server mandiri di Windows. Apache dan PHP milik aplikasi ini berjalan terpisah dari XAMPP POS.
 
-No port availability check or automatic port selection is performed. If another process owns TCP 4514, Apache cannot bind and will report the failure in its error log.
+## 1. Hasil akhir
 
-## Portable layout
+Aminmart Connector menggunakan pengaturan standar berikut:
 
-Extract the package to any writable local folder, for example D:\\Apps\\AminmartConnector:
+- Protokol: HTTP.
+- Port: TCP 4514.
+- Alamat binding: 0.0.0.0.
+- PHP: 8.3 x64 Non Thread Safe (NTS), melalui FastCGI.
+- Apache: Apache Lounge 2.4.72 x64.
+- Framework: Laravel 12.
+- Database tambahan: tidak diperlukan.
+- MySQL POS: tidak dijalankan, dihentikan, atau diubah.
+
+Contoh alamat API:
+
+```text
+http://192.168.21.9:4514/api/transaksi-cashless
+```
+
+Alamat IP di atas hanya contoh. Client menggunakan alamat IPv4 LAN yang sudah dimiliki server POS. Aplikasi tidak menyimpan IP server secara permanen dan tidak perlu menambahkan IP baru ke network adapter.
+
+Listener menggunakan `0.0.0.0:4514`, sehingga menerima koneksi melalui seluruh interface IPv4 server. Atur Windows Firewall agar TCP 4514 hanya dapat diakses dari jaringan internal yang dipercaya.
+
+## 2. Lokasi instalasi bebas
+
+Aplikasi dapat ditempatkan pada drive lokal mana pun yang dapat ditulis, misalnya:
+
+```text
+D:\\Apps\\AminmartConnector
+E:\\Services\\AminmartConnector
+```
+
+Tidak ada path yang dikunci ke drive C:. Script instalasi membentuk konfigurasi berdasarkan lokasi folder aktual.
+
+Jangan memasang aplikasi di dalam folder database POS. Folder database POS harus tetap menjadi sumber data read-only.
+
+## 3. Struktur folder
+
+Setelah runtime dipasang, struktur utamanya menjadi:
 
 ```text
 AminmartConnector/
-├── application/              # Laravel project root
+├── app/
+├── bootstrap/
+├── config/
+├── public/
+├── routes/
+├── storage/
+├── vendor/
 ├── runtime/
 │   ├── apache/
-│   │   ├── bin/httpd.exe
+│   │   ├── bin/
+│   │   ├── conf/
 │   │   ├── modules/
-│   │   └── conf/
-│   └── php/
-│       ├── php-cgi.exe
-│       ├── php.exe
-│       └── ext/
-├── deploy/windows/
+│   │   └── logs/
+│   ├── php/
+│   │   ├── php.exe
+│   │   ├── php-cgi.exe
+│   │   ├── php.ini
+│   │   └── ext/
+│   ├── downloads/
+│   ├── state/
+│   └── temp/
+├── deploy/
+│   └── windows/
 └── logs/
 ```
 
-Apache and PHP binaries are not committed to this repository. The release bundle must include a compatible Windows Apache build with mod_proxy, mod_proxy_fcgi, mod_rewrite and the standard modules referenced in the template, plus PHP 8.2+ with Laravel-required extensions (fileinfo, mbstring, openssl, etc.).
+Folder Laravel adalah root proyek yang berisi file `artisan` dan `composer.json`. Script runtime menganggap folder tempat script deployment berada dua tingkat di bawah root Laravel. Jika struktur paket diubah, sesuaikan lokasi pemanggilan script.
 
-## Setup
+## 4. Persyaratan
 
-1. Put the Laravel project in application/.
-2. Put Apache and PHP runtime files in the locations above.
-3. Create application/.env from .env.example.
-4. Configure APP_ENV=production, APP_DEBUG=false, APP_URL=http://SERVER-LAN-IP:4514, AMINMART_DATABASE_PATH and AMINMART_INDEX_PATH.
-5. Run deploy\\windows\\install.bat.
-6. Run deploy\\windows\\start.bat.
+- Windows 64-bit.
+- Akses internet saat mengunduh runtime.
+- PowerShell tersedia.
+- Microsoft Visual C++ Redistributable x64 yang sesuai dengan paket Apache dan PHP.
+- PHP 8.3 x64 NTS.
+- Apache Lounge 2.4.72 x64 VS18.
+- File proyek Laravel 12 lengkap, termasuk folder `vendor`.
 
-The scripts resolve paths relative to the package root. C: is not required. No XAMPP configuration is edited and no MySQL service is started.
+PHP NTS dipilih karena PHP dijalankan melalui FastCGI, bukan dimuat sebagai modul langsung ke Apache. Dokumentasi PHP menjelaskan bahwa NTS ditujukan untuk FastCGI/CLI, sedangkan TS digunakan untuk PHP yang dimuat sebagai modul web server.
 
-## Operations
+## 5. Langkah instalasi
 
-- install.bat generates the Apache configuration using the current package location.
-- start.bat starts PHP FastCGI and this package's Apache.
-- stop.bat stops this package's Apache instance and PHP FastCGI process.
-- status.bat displays the saved PHP process state.
+### Langkah 1 - Salin aplikasi
 
-The Apache listener binds to 0.0.0.0:4514 so the service follows the server's configured LAN IPv4 address without hardcoding an IP. Configure Windows Firewall to allow inbound TCP 4514 only from the trusted internal network. This unauthenticated endpoint must not be exposed to the public internet.
+Salin seluruh proyek Laravel Aminmart Connector ke folder pilihan, misalnya:
 
-## Source data safety
+```text
+D:\\Apps\\AminmartConnector
+```
 
-Keep the POS MyISAM source outside this package and configure AMINMART_DATABASE_PATH accordingly. Keep AMINMART_INDEX_PATH, Laravel storage, logs, cache and temporary files outside the POS source directory. Original MyISAM files remain read-only.
+Pastikan file `artisan`, `composer.json`, dan folder `public` berada di root folder tersebut.
 
-## Important runtime note
+### Langkah 2 - Siapkan konfigurasi Laravel
 
-The launcher scripts provide the portable hosting scaffold. They have not been executed on the target POS Windows/XAMPP environment. Validate the Apache distribution's module filenames and PHP FastCGI compatibility when assembling the actual binary bundle.
+Buat file `.env` dari `.env.example`, kemudian atur minimal:
+
+```dotenv
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=http://SERVER-LAN-IP:4514
+
+AMINMART_DATABASE_PATH="D:/LokasiDatabasePOS/INVENTORY"
+AMINMART_INDEX_PATH="D:/Apps/AminmartConnector/storage/app/aminmart/indexes"
+```
+
+Ganti alamat IP dan path sesuai kondisi server. Pastikan `AMINMART_INDEX_PATH` berada di luar folder sumber MyISAM.
+
+Pastikan `APP_KEY` sudah terisi. Jika belum, buat menggunakan PHP CLI dari root aplikasi:
+
+```bat
+runtime\\php\\php.exe artisan key:generate
+```
+
+### Langkah 3 - Unduh Apache dan PHP
+
+Jalankan:
+
+```text
+deploy\\windows\\download-runtime.bat
+```
+
+Script mengunduh paket dari penyedia distribusi, memeriksa SHA-256, lalu mengekstraknya ke folder `runtime`.
+
+Versi runtime yang dipatok:
+
+| Komponen | Versi | Jenis |
+|---|---|---|
+| Apache | 2.4.72 | Windows x64, VS18 |
+| PHP | 8.3.38 | Windows x64, NTS, VS16 |
+
+Unduhan PHP berasal dari situs resmi PHP Windows. Binary Apache Windows disediakan oleh Apache Lounge; proyek Apache HTTP Server sendiri mendistribusikan source code, bukan binary Windows resmi.
+
+Jika checksum tidak sesuai, script menghentikan proses dan menghapus arsip yang tidak cocok.
+
+### Langkah 4 - Buat konfigurasi Apache
+
+Jalankan:
+
+```text
+deploy\\windows\\install.bat
+```
+
+Script membuat konfigurasi Apache berdasarkan lokasi folder aktual. Listener ditetapkan pada TCP 4514 dan tidak mengubah konfigurasi XAMPP.
+
+### Langkah 5 - Jalankan server
+
+Jalankan:
+
+```text
+deploy\\windows\\start.bat
+```
+
+Script menjalankan PHP FastCGI pada loopback internal port 9000, kemudian menjalankan Apache Aminmart Connector pada TCP 4514.
+
+Tidak perlu menjalankan `php artisan serve` dan tidak perlu menyalakan MySQL.
+
+### Langkah 6 - Hentikan atau periksa status
+
+Gunakan:
+
+```text
+deploy\\windows\\status.bat
+deploy\\windows\\stop.bat
+```
+
+Script stop hanya ditujukan untuk proses runtime Aminmart Connector, bukan Apache XAMPP POS.
+
+## 6. Port dan jaringan
+
+Port aplikasi ditetapkan TCP 4514. Script tidak melakukan pemeriksaan port, tidak memilih port pengganti, dan tidak mengubah konfigurasi jika port sedang dipakai aplikasi lain.
+
+Jika port 4514 sudah digunakan, Apache tidak dapat melakukan binding. Pesan kegagalan akan tercatat pada log Apache.
+
+Buat aturan Windows Firewall untuk mengizinkan TCP 4514 hanya dari subnet atau alamat perangkat internal yang membutuhkan akses. Jangan membuka endpoint ini ke internet publik karena API belum menggunakan autentikasi token.
+
+## 7. Direktori yang harus dapat ditulis
+
+Akun Windows yang menjalankan Apache/PHP harus memiliki hak tulis pada:
+
+- `storage/` Laravel.
+- `bootstrap/cache/`.
+- `runtime/state/`.
+- `runtime/apache/logs/`.
+- `logs/`.
+- Folder index yang ditetapkan oleh `AMINMART_INDEX_PATH`.
+
+Akun tersebut cukup diberi hak baca pada file sumber POS.
+
+## 8. Keamanan dan batasan
+
+- Jangan memodifikasi file `.frm`, `.MYD`, atau `.MYI` POS.
+- Jangan menyimpan cache, index, log, atau file sementara di folder database POS.
+- Jangan menjalankan MySQL tambahan.
+- Jangan mengubah atau menghentikan service XAMPP POS.
+- Jangan mengekspos TCP 4514 ke internet publik.
+- Pastikan Microsoft Visual C++ Redistributable x64 yang diperlukan sudah terpasang.
+- Validasi pembacaan data pada salinan offline sebelum menghubungkan aplikasi ke database POS aktif.
+
+## 9. Status paket
+
+Repository menyediakan script pengunduhan, checksum, konfigurasi Apache, dan launcher Windows. Binary Apache dan PHP diunduh saat proses penyiapan runtime, bukan disimpan sebagai file binary di Git.
+
+Script dan konfigurasi perlu diuji pada server Windows target sebelum digunakan untuk operasional POS. Belum ada klaim bahwa proses instalasi dan startup telah berhasil diuji pada server tersebut.
