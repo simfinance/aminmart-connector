@@ -125,16 +125,11 @@ $iniContent += @"
 
 ; Ekstensi yang diperlukan Aminmart Connector dan Laravel.
 extension=curl
-extension=dom
 extension=fileinfo
 extension=mbstring
 extension=openssl
 extension=pdo_sqlite
-extension=simplexml
 extension=sqlite3
-extension=xml
-extension=xmlreader
-extension=xmlwriter
 extension=zip
 "@
 
@@ -142,16 +137,11 @@ Set-Content -LiteralPath $phpIni -Value $iniContent -Encoding ASCII
 
 $requiredPhpExtensions = @(
     "php_curl.dll",
-    "php_dom.dll",
     "php_fileinfo.dll",
     "php_mbstring.dll",
     "php_openssl.dll",
     "php_pdo_sqlite.dll",
-    "php_simplexml.dll",
     "php_sqlite3.dll",
-    "php_xml.dll",
-    "php_xmlreader.dll",
-    "php_xmlwriter.dll",
     "php_zip.dll"
 )
 
