@@ -51,6 +51,8 @@ AminmartConnector/
 ├── routes/
 ├── storage/
 ├── vendor/
+├── deploy/
+│   └── windows/
 ├── runtime/
 │   ├── apache/
 │   │   ├── bin/
@@ -70,7 +72,7 @@ AminmartConnector/
 └── logs/
 ```
 
-Folder Laravel adalah root proyek yang berisi file `artisan` dan `composer.json`. Script runtime menganggap folder tempat script deployment berada dua tingkat di bawah root Laravel. Jika struktur paket diubah, sesuaikan lokasi pemanggilan script.
+Folder instalasi adalah root proyek Laravel yang berisi file `artisan`, `composer.json`, folder `app`, dan folder `public`. Folder `deploy/windows` berada di dalam root proyek tersebut.
 
 ## 4. Persyaratan
 
@@ -88,13 +90,13 @@ PHP NTS dipilih karena PHP dijalankan melalui FastCGI, bukan dimuat sebagai modu
 
 ### Langkah 1 - Salin aplikasi
 
-Salin seluruh proyek Laravel Aminmart Connector ke folder pilihan, misalnya:
+Salin seluruh repository/proyek Laravel Aminmart Connector ke folder pilihan, misalnya:
 
 ```text
 D:\\Apps\\AminmartConnector
 ```
 
-Pastikan file `artisan`, `composer.json`, dan folder `public` berada di root folder tersebut.
+Pastikan file `artisan`, `composer.json`, folder `app`, dan folder `public` berada langsung di root folder tersebut. Jangan membuat subfolder `application`.
 
 ### Langkah 2 - Siapkan konfigurasi Laravel
 
