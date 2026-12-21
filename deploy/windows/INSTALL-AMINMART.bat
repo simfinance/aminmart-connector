@@ -73,7 +73,7 @@ echo ============================================================
 echo INSTALASI SELESAI
 echo ============================================================
 echo Lokasi aplikasi : %TARGET%
-echo Alamat layanan : http://SERVER-LAN-IP:4514
+echo Alamat layanan : http://IP-LAN-SERVER:4514 (gunakan IPv4 server)
 echo Endpoint API   : http://SERVER-LAN-IP:4514/api/transaksi-cashless
 echo.
 echo Jalankan start.bat di folder deploy\windows untuk memulai layanan.
