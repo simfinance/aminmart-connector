@@ -106,3 +106,27 @@ Berdasarkan log terakhir:
 ## Aturan pembaruan checkpoint
 
 Setiap perubahan berikutnya harus mencatat tanggal, gejala/error, penyebab terverifikasi (pisahkan dari dugaan), file yang diubah, perbaikan, commit, status build, hasil pengujian nyata, dan hal yang belum diverifikasi. Build GitHub Actions tidak boleh disebut sebagai bukti bahwa runtime di komputer pengguna sudah berhasil.
+
+### 5. Apache tidak membuat PID file saat startup — belum terdiagnosis
+
+**Error yang dilaporkan**
+
+```text
+Apache tidak membuat PID file.
+Periksa logs/apache-error.log,
+logs/apache-start-error.log, dan
+logs/apache-start-output.log.
+```
+
+**Tahap:** runtime startup, setelah konfigurasi Apache lolos validasi sintaks.
+
+**Pemeriksaan kode awal**
+
+- `start.ps1` menjalankan Apache dengan argumen `-k start`.
+- Skrip menunggu dua detik lalu langsung memeriksa keberadaan PID file.
+- Lokasi PID dikonfigurasi sebagai `runtime/apache/logs/httpd.pid`.
+- Belum ada bukti dari log apakah Apache gagal bind port, gagal memuat dependency, berhenti saat startup, atau hanya terlambat membuat PID file.
+
+**Status penyebab:** belum diketahui. Tidak ada perubahan kode startup dilakukan sebelum isi tiga log diperiksa.
+
+**Tindakan berikutnya:** minta dan periksa isi `logs/apache-error.log`, `logs/apache-start-error.log`, dan `logs/apache-start-output.log`. Setelah penyebab terverifikasi, catat perubahan kode dan hasil build pada entri ini.
