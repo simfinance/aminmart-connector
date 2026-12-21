@@ -46,6 +46,7 @@ LogLevel warn
     </FilesMatch>
 
     ProxyFCGIBackendType GENERIC
+    ProxyFCGISetEnvIf "true" SCRIPT_FILENAME "%{reqenv:DOCUMENT_ROOT}%{reqenv:SCRIPT_NAME}"
 
     ErrorLog "${AMINMART_LOGS}/application-error.log"
     CustomLog "${AMINMART_LOGS}/application-access.log" aminmart
