@@ -88,7 +88,8 @@ if not defined SOURCE_PATH (
     goto :failed
 )
 
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$p = (Resolve-Path -LiteralPath '%SOURCE_PATH%').Path; $e = Get-Content -Raw '.env'; $e = $e -replace '(?m)^APP_ENV=.*$', 'APP_ENV=production'; $e = $e -replace '(?m)^APP_DEBUG=.*$', 'APP_DEBUG=false'; $e = $e -replace '(?m)^APP_URL=.*$', 'APP_URL=http://SERVER-LAN-IP:4514'; $e = $e -replace '(?m)^SESSION_DRIVER=.*$', 'SESSION_DRIVER=file'; $e = $e -replace '(?m)^CACHE_STORE=.*$', 'CACHE_STORE=file'; $e = $e -replace '(?m)^QUEUE_CONNECTION=.*$', 'QUEUE_CONNECTION=sync'; $e = $e -replace '(?m)^AMINMART_DATABASE_PATH=.*$', ('AMINMART_DATABASE_PATH="' + $p.Replace('\','/') + '"'); $e = $e -replace '(?m)^AMINMART_INDEX_PATH=.*$', 'AMINMART_INDEX_PATH=storage/app/aminmart/indexes'; Set-Content -Path '.env' -Value $e -Encoding UTF8"
+set "AMINMART_SOURCE_PATH=%SOURCE_PATH%"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$p = (Resolve-Path -LiteralPath $env:AMINMART_SOURCE_PATH).Path; $e = Get-Content -Raw '.env'; $e = $e -replace '(?m)^APP_ENV=.*$', 'APP_ENV=production'; $e = $e -replace '(?m)^APP_DEBUG=.*$', 'APP_DEBUG=false'; $e = $e -replace '(?m)^APP_URL=.*$', 'APP_URL=http://SERVER-LAN-IP:4514'; $e = $e -replace '(?m)^SESSION_DRIVER=.*$', 'SESSION_DRIVER=file'; $e = $e -replace '(?m)^CACHE_STORE=.*$', 'CACHE_STORE=file'; $e = $e -replace '(?m)^QUEUE_CONNECTION=.*$', 'QUEUE_CONNECTION=sync'; $e = $e -replace '(?m)^AMINMART_DATABASE_PATH=.*$', ('AMINMART_DATABASE_PATH="' + $p.Replace('\','/') + '"'); $e = $e -replace '(?m)^AMINMART_INDEX_PATH=.*$', 'AMINMART_INDEX_PATH=storage/app/aminmart/indexes'; Set-Content -Path '.env' -Value $e -Encoding UTF8"
 if errorlevel 1 goto :failed
 
 echo.
