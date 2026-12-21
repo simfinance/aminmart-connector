@@ -6,7 +6,7 @@ $ErrorActionPreference = "Stop"
 
 $root = [System.IO.Path]::GetFullPath($PackageRoot)
 $apacheRoot = Join-Path $root "runtime\\apache"
-$appRoot = Join-Path $root "application"
+$appRoot = $root
 $logsRoot = Join-Path $root "logs"
 $templatePath = Join-Path $PSScriptRoot "apache\\httpd.conf.template"
 $configPath = Join-Path $apacheRoot "conf\\httpd.conf"
