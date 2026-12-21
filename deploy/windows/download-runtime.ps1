@@ -156,7 +156,6 @@ foreach ($extension in $requiredPhpExtensions)
 }
 
 $requiredApacheModules = @(
-    "mod_mpm_winnt.so",
     "mod_authz_core.so",
     "mod_authz_host.so",
     "mod_dir.so",
