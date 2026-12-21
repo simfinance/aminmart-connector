@@ -54,8 +54,7 @@ if not defined SOURCE_PATH (
     goto :failed
 )
 
-set "AMINMART_SOURCE_PATH=%SOURCE_PATH%"
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$p = (Resolve-Path -LiteralPath $env:AMINMART_SOURCE_PATH -ErrorAction Stop).Path; if (-not (Test-Path -LiteralPath (Join-Path $p 'djual.frm'))) { throw 'File djual.frm tidak ditemukan pada folder sumber.' }; $route = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Sort-Object RouteMetric | Select-Object -First 1; $ip = if ($route) { Get-NetIPAddress -InterfaceIndex $route.InterfaceIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -notlike '169.254.*' -and $_.IPAddress -ne '127.0.0.1' } | Select-Object -First 1 -ExpandProperty IPAddress }; if (-not $ip) { throw 'IPv4 LAN server tidak ditemukan. Periksa konfigurasi jaringan Windows.' }; $e = Get-Content -Raw '.env'; $e = $e -replace '(?m)^APP_ENV=.* $e = $e -replace '(?m)^SESSION_DRIVER=.*$', 'SESSION_DRIVER=file'; $e = $e -replace '(?m)^CACHE_STORE=.*$', 'CACHE_STORE=file'; $e = $e -replace '(?m)^QUEUE_CONNECTION=.*$', 'QUEUE_CONNECTION=sync'; $e = $e -replace '(?m)^AMINMART_DATABASE_PATH=.*$', ('AMINMART_DATABASE_PATH=' + [char]34 + $p.Replace('\','/') + [char]34); $e = $e -replace '(?m)^AMINMART_INDEX_PATH=.*$', 'AMINMART_INDEX_PATH=storage/app/aminmart/indexes'; Set-Content -Path '.env' -Value $e -Encoding UTF8"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%TARGET%\deploy\windows\configure-environment.ps1" -SourcePath "%SOURCE_PATH%" -ProjectRoot "%TARGET%"
 if errorlevel 1 goto :failed
 
 echo.
@@ -73,107 +72,8 @@ echo ============================================================
 echo INSTALASI SELESAI
 echo ============================================================
 echo Lokasi aplikasi : %TARGET%
-echo Alamat layanan : http://IP-LAN-SERVER:4514 (gunakan IPv4 server)
-echo Endpoint API   : http://SERVER-LAN-IP:4514/api/transaksi-cashless
-echo.
-echo Jalankan start.bat di folder deploy\windows untuk memulai layanan.
-echo Installer tidak menjalankan server secara otomatis.
-pause
-exit /b 0
-
-:failed
-echo.
-echo ============================================================
-echo INSTALASI GAGAL - Periksa pesan di atas.
-echo ============================================================
-pause
-exit /b 1
-, 'APP_ENV=production'; $e = $e -replace '(?m)^APP_DEBUG=.* $e = $e -replace '(?m)^SESSION_DRIVER=.*$', 'SESSION_DRIVER=file'; $e = $e -replace '(?m)^CACHE_STORE=.*$', 'CACHE_STORE=file'; $e = $e -replace '(?m)^QUEUE_CONNECTION=.*$', 'QUEUE_CONNECTION=sync'; $e = $e -replace '(?m)^AMINMART_DATABASE_PATH=.*$', ('AMINMART_DATABASE_PATH=' + [char]34 + $p.Replace('\','/') + [char]34); $e = $e -replace '(?m)^AMINMART_INDEX_PATH=.*$', 'AMINMART_INDEX_PATH=storage/app/aminmart/indexes'; Set-Content -Path '.env' -Value $e -Encoding UTF8"
-if errorlevel 1 goto :failed
-
-echo.
-echo [3/4] Membuat application key...
-runtime\php\php.exe artisan key:generate --force
-if errorlevel 1 goto :failed
-
-echo.
-echo [4/4] Membuat dan memvalidasi konfigurasi Apache...
-call "%TARGET%\deploy\windows\install.bat"
-if errorlevel 1 goto :failed
-
-echo.
-echo ============================================================
-echo INSTALASI SELESAI
-echo ============================================================
-echo Lokasi aplikasi : %TARGET%
-echo Alamat layanan : http://SERVER-LAN-IP:4514
-echo Endpoint API   : http://SERVER-LAN-IP:4514/api/transaksi-cashless
-echo.
-echo Jalankan start.bat di folder deploy\windows untuk memulai layanan.
-echo Installer tidak menjalankan server secara otomatis.
-pause
-exit /b 0
-
-:failed
-echo.
-echo ============================================================
-echo INSTALASI GAGAL - Periksa pesan di atas.
-echo ============================================================
-pause
-exit /b 1
-, 'APP_DEBUG=false'; $e = $e -replace '(?m)^APP_URL=.* $e = $e -replace '(?m)^SESSION_DRIVER=.*$', 'SESSION_DRIVER=file'; $e = $e -replace '(?m)^CACHE_STORE=.*$', 'CACHE_STORE=file'; $e = $e -replace '(?m)^QUEUE_CONNECTION=.*$', 'QUEUE_CONNECTION=sync'; $e = $e -replace '(?m)^AMINMART_DATABASE_PATH=.*$', ('AMINMART_DATABASE_PATH=' + [char]34 + $p.Replace('\','/') + [char]34); $e = $e -replace '(?m)^AMINMART_INDEX_PATH=.*$', 'AMINMART_INDEX_PATH=storage/app/aminmart/indexes'; Set-Content -Path '.env' -Value $e -Encoding UTF8"
-if errorlevel 1 goto :failed
-
-echo.
-echo [3/4] Membuat application key...
-runtime\php\php.exe artisan key:generate --force
-if errorlevel 1 goto :failed
-
-echo.
-echo [4/4] Membuat dan memvalidasi konfigurasi Apache...
-call "%TARGET%\deploy\windows\install.bat"
-if errorlevel 1 goto :failed
-
-echo.
-echo ============================================================
-echo INSTALASI SELESAI
-echo ============================================================
-echo Lokasi aplikasi : %TARGET%
-echo Alamat layanan : http://SERVER-LAN-IP:4514
-echo Endpoint API   : http://SERVER-LAN-IP:4514/api/transaksi-cashless
-echo.
-echo Jalankan start.bat di folder deploy\windows untuk memulai layanan.
-echo Installer tidak menjalankan server secara otomatis.
-pause
-exit /b 0
-
-:failed
-echo.
-echo ============================================================
-echo INSTALASI GAGAL - Periksa pesan di atas.
-echo ============================================================
-pause
-exit /b 1
-, ('APP_URL=http://' + $ip + ':4514'); $e = $e -replace '(?m)^SESSION_DRIVER=.*$', 'SESSION_DRIVER=file'; $e = $e -replace '(?m)^CACHE_STORE=.*$', 'CACHE_STORE=file'; $e = $e -replace '(?m)^QUEUE_CONNECTION=.*$', 'QUEUE_CONNECTION=sync'; $e = $e -replace '(?m)^AMINMART_DATABASE_PATH=.*$', ('AMINMART_DATABASE_PATH=' + [char]34 + $p.Replace('\','/') + [char]34); $e = $e -replace '(?m)^AMINMART_INDEX_PATH=.*$', 'AMINMART_INDEX_PATH=storage/app/aminmart/indexes'; Set-Content -Path '.env' -Value $e -Encoding UTF8"
-if errorlevel 1 goto :failed
-
-echo.
-echo [3/4] Membuat application key...
-runtime\php\php.exe artisan key:generate --force
-if errorlevel 1 goto :failed
-
-echo.
-echo [4/4] Membuat dan memvalidasi konfigurasi Apache...
-call "%TARGET%\deploy\windows\install.bat"
-if errorlevel 1 goto :failed
-
-echo.
-echo ============================================================
-echo INSTALASI SELESAI
-echo ============================================================
-echo Lokasi aplikasi : %TARGET%
-echo Alamat layanan : http://SERVER-LAN-IP:4514
-echo Endpoint API   : http://SERVER-LAN-IP:4514/api/transaksi-cashless
+echo Alamat layanan : Gunakan IPv4 LAN server pada port 4514
+echo Endpoint API   : http://IP-LAN-SERVER:4514/api/transaksi-cashless
 echo.
 echo Jalankan start.bat di folder deploy\windows untuk memulai layanan.
 echo Installer tidak menjalankan server secara otomatis.
