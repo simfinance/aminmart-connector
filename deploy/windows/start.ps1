@@ -124,14 +124,14 @@ if ($null -eq $apacheProcess)
 {
     Remove-Item $apacheStdout, $apacheStderr -Force -ErrorAction SilentlyContinue
 
-    $apacheArguments = '-d "' + $apacheRoot + '" -f "' + $apacheConfig + '" -k start'
-    Start-Process -FilePath $httpd -ArgumentList $apacheArguments -WorkingDirectory $apacheRoot -WindowStyle Hidden -RedirectStandardOutput $apacheStdout -RedirectStandardError $apacheStderr
+    $apacheArguments = '-d "' + $apacheRoot + '" -f "' + $apacheConfig + '"'
+    $startedApache = Start-Process -FilePath $httpd -ArgumentList $apacheArguments -WorkingDirectory $apacheRoot -WindowStyle Hidden -RedirectStandardOutput $apacheStdout -RedirectStandardError $apacheStderr -PassThru
 
     Start-Sleep -Seconds 2
 
     if (-not (Test-Path $apachePidFile))
     {
-        throw "Apache tidak membuat PID file. Periksa $logsRoot\apache-error.log, $apacheStderr, dan $apacheStdout."
+        throw "Apache tidak membuat PID file. Periksa $logsRoot\apache-error.log, $apacheStderr, dan $apacheStdout. Proses awal PID $($startedApache.Id)."
     }
 
     $apachePid = (Get-Content -Raw -Path $apachePidFile).Trim()
