@@ -28,37 +28,31 @@ try
 {
     New-Item -ItemType Directory -Path $work -Force | Out-Null
 
-    Write-Host "[1/5] Mengambil metadata paket Windows terbaru..."
-    $releaseApi = "https://api.github.com/repos/simfinance/aminmart-connector/releases/tags/windows-latest"
-    $release = Invoke-RestMethod -Uri $releaseApi -Headers @{
-        "Accept" = "application/vnd.github+json"
-        "User-Agent" = "Aminmart-Connector-Installer"
-    }
+    Write-Host "[1/5] Menyiapkan alamat paket Windows terbaru..."
+    $releaseBase = "https://github.com/simfinance/aminmart-connector/releases/download/windows-latest"
+    $packageUrl = "$releaseBase/AminmartConnector-Windows.zip"
+    $checksumUrl = "$releaseBase/AminmartConnector-Windows.zip.sha256"
+    $checksumFile = Join-Path $work "AminmartConnector-Windows.zip.sha256"
 
-    $asset = $release.assets |
-        Where-Object { $_.name -eq "AminmartConnector-Windows.zip" } |
-        Select-Object -First 1
+    Write-Host "[2/5] Mengunduh paket produksi dan checksum..."
+    Invoke-WebRequest -Uri $packageUrl -OutFile $zip -UseBasicParsing
+    Invoke-WebRequest -Uri $checksumUrl -OutFile $checksumFile -UseBasicParsing
 
-    if ($null -eq $asset)
+    $checksumText = (Get-Content -Raw -LiteralPath $checksumFile).Trim()
+    if ($checksumText -notmatch "^([A-Fa-f0-9]{64})\s+\*?AminmartConnector-Windows\.zip$")
     {
-        throw "Asset AminmartConnector-Windows.zip tidak ditemukan pada GitHub Release."
+        throw "File checksum paket tidak valid. Paket tidak akan dipasang."
     }
 
-    if ([string]::IsNullOrWhiteSpace($asset.digest) -or $asset.digest -notmatch "^sha256:[A-Fa-f0-9]{64}$")
-    {
-        throw "GitHub Release tidak menyediakan SHA-256 yang valid untuk paket."
-    }
-
-    Write-Host "[2/5] Mengunduh paket produksi..."
-    Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zip -UseBasicParsing
-
+    $expectedHash = $Matches[1]
     $actualHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
-    $expectedHash = $asset.digest.Substring(7)
 
     if ($actualHash -ine $expectedHash)
     {
         throw "Checksum paket tidak cocok. Paket unduhan tidak akan dipasang."
     }
+
+    $release = @{ tag_name = "windows-latest" }
 
     Write-Host "[3/5] Memvalidasi isi paket..."
     Expand-Archive -LiteralPath $zip -DestinationPath $extract -Force
