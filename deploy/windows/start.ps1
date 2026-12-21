@@ -31,6 +31,7 @@ if (-not (Test-Path $apacheConfig))
     throw "Apache configuration not found. Run install.bat first."
 }
 
+$env:PHPRC = Join-Path $phpRoot "php.ini"
 $phpProcess = Start-Process -FilePath $phpCgi -ArgumentList @("-b", "127.0.0.1:9000") -WorkingDirectory $phpRoot -WindowStyle Hidden -PassThru
 Set-Content -Path (Join-Path $stateRoot "php-cgi.pid") -Value $phpProcess.Id
 
