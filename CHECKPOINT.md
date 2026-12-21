@@ -129,3 +129,24 @@ Berdasarkan log sebelumnya:
 ## Aturan pembaruan checkpoint
 
 Setiap perubahan berikutnya harus mencatat tanggal, gejala/error, penyebab terverifikasi (pisahkan dari dugaan), file yang diubah, perbaikan, commit, status build, hasil pengujian nyata, dan hal yang belum diverifikasi. Build GitHub Actions tidak boleh disebut sebagai bukti bahwa runtime di komputer pengguna sudah berhasil.
+
+### 6. Apache Proxy Error — alamat FastCGI tergabung dengan path Windows
+
+**Error yang dilaporkan:**
+
+```text
+500 Proxy Error
+DNS lookup failure for: 127.0.0.1:9000f:
+```
+
+**Analisis:** template Apache mengatur handler sebagai `proxy:fcgi://127.0.0.1:9000` tanpa pemisah path di akhir. Karena aplikasi berada pada drive Windows `F:`, path skrip PHP berpotensi langsung tergabung ke alamat backend dan membuat Apache membaca host sebagai `127.0.0.1:9000f:`.
+
+**Perbaikan yang diterapkan:** tambahkan trailing slash pada handler menjadi `proxy:fcgi://127.0.0.1:9000/` di `deploy/windows/apache/httpd.conf.template`.
+
+**Commit:** `90b49647ba18e77bd58dc6783db82ff6c0a55450`
+
+**Status build:** menunggu hasil GitHub Actions dan pembaruan release ZIP.
+
+**Hasil pengujian runtime:** belum diuji pada komputer pengguna. Perlu verifikasi setelah installer memperbarui konfigurasi Apache dan Apache direstart.
+
+**Catatan:** analisis ini konsisten dengan akhiran `9000f:` pada error dan path instalasi drive F:, tetapi harus dikonfirmasi melalui pengujian setelah konfigurasi diperbarui.
