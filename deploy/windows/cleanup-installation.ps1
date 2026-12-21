@@ -65,48 +65,152 @@ if ($confirmation -cne "HAPUS")
     exit 0
 }
 
-foreach ($item in $targets)
+function Stop-ProcessesOwnedByInstallation
 {
-    $stopScript = Join-Path $item.FullName "deploy\windows\stop.ps1"
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$InstallationPath
+    )
 
-    if (Test-Path -LiteralPath $stopScript)
+    $normalizedPath = [System.IO.Path]::GetFullPath($InstallationPath).TrimEnd("\") + "\"
+    $currentProcessId = $PID
+
+    $processes = @(
+        Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+            Where-Object {
+                $_.ProcessId -ne $currentProcessId -and
+                (
+                    ($_.ExecutablePath -and $_.ExecutablePath.StartsWith(
+                        $normalizedPath,
+                        [System.StringComparison]::OrdinalIgnoreCase
+                    )) -or
+                    ($_.CommandLine -and $_.CommandLine.IndexOf(
+                        $normalizedPath,
+                        [System.StringComparison]::OrdinalIgnoreCase
+                    ) -ge 0)
+                )
+            }
+    )
+
+    foreach ($process in $processes)
     {
-        Write-Host "Menghentikan proses milik instalasi: $($item.FullName)"
-        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $stopScript -PackageRoot $item.FullName
-
-        if ($LASTEXITCODE -ne 0)
-        {
-            throw "Proses Aminmart Connector belum berhasil dihentikan. Folder tidak dihapus: $($item.FullName)"
-        }
+        Write-Warning "Menghentikan proses milik instalasi: $($process.Name) (PID $($process.ProcessId))"
+        Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue
     }
+
+    Start-Sleep -Seconds 2
+}
+
+function Remove-InstallationFolder
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$FolderPath
+    )
 
     $removed = $false
     $lastError = $null
 
-    for ($attempt = 1; $attempt -le 8; $attempt++)
+    for ($attempt = 1; $attempt -le 5; $attempt++)
     {
         try
         {
             [GC]::Collect()
             [GC]::WaitForPendingFinalizers()
 
-            Remove-Item -LiteralPath $item.FullName -Recurse -Force -ErrorAction Stop
+            Remove-Item -LiteralPath $FolderPath -Recurse -Force -ErrorAction Stop
             $removed = $true
             break
         }
         catch
         {
             $lastError = $_
-            Write-Warning "Folder masih terkunci (percobaan $attempt dari 8): $($item.FullName)"
-            Start-Sleep -Seconds 3
+            Write-Warning "Penghapusan biasa gagal (percobaan $attempt dari 5): $FolderPath"
+            Start-Sleep -Seconds 2
+        }
+    }
+
+    if ($removed)
+    {
+        return
+    }
+
+    Write-Host ""
+    Write-Warning "Folder masih terkunci atau akses file ditolak."
+    Write-Host "Mode paksa hanya akan menghentikan proses yang executable atau command line-nya"
+    Write-Host "menunjuk ke dalam folder instalasi yang sedang dibersihkan."
+    Write-Host "Proses XAMPP/POS di lokasi lain tidak akan dihentikan."
+    Write-Host ""
+
+    $forceConfirmation = Read-Host "Ketik PAKSA untuk mencoba membuka kunci dan menghapus folder ini"
+
+    if ($forceConfirmation -cne "PAKSA")
+    {
+        throw "Penghapusan dibatalkan oleh pengguna. Folder tetap dipertahankan: $FolderPath"
+    }
+
+    Stop-ProcessesOwnedByInstallation -InstallationPath $FolderPath
+
+    Write-Host "Menghapus atribut ReadOnly dan memperbaiki izin folder..."
+    & attrib.exe -R "$FolderPath\*" /S /D 2>&1 | ForEach-Object { Write-Host $_ }
+
+    & takeown.exe /F "$FolderPath" /R /D Y 2>&1 | ForEach-Object { Write-Host $_ }
+
+    if ($LASTEXITCODE -ne 0)
+    {
+        throw "takeown gagal. Jalankan CLEANUP-AMINMART.bat dengan Run as administrator."
+    }
+
+    & icacls.exe "$FolderPath" /grant "*S-1-5-32- Administrators:(OI)(CI)F" /T /C 2>&1 |
+        ForEach-Object { Write-Host $_ }
+
+    if ($LASTEXITCODE -ne 0)
+    {
+        & icacls.exe "$FolderPath" /grant "*S-1-5-32-544:(OI)(CI)F" /T /C 2>&1 |
+            ForEach-Object { Write-Host $_ }
+    }
+
+    for ($attempt = 1; $attempt -le 5; $attempt++)
+    {
+        try
+        {
+            [GC]::Collect()
+            [GC]::WaitForPendingFinalizers()
+
+            Remove-Item -LiteralPath $FolderPath -Recurse -Force -ErrorAction Stop
+            $removed = $true
+            break
+        }
+        catch
+        {
+            $lastError = $_
+            Write-Warning "Mode paksa belum berhasil (percobaan $attempt dari 5)."
+            Start-Sleep -Seconds 2
         }
     }
 
     if (-not $removed)
     {
-        throw "Folder belum dapat dihapus karena masih digunakan proses lain: $($item.FullName). Tutup Explorer/terminal yang membuka folder tersebut dan coba lagi. Detail: $($lastError.Exception.Message)"
+        throw "Folder masih tidak dapat dihapus. Kemungkinan ada proses eksternal seperti antivirus, indexing, atau proses lain yang mengunci file. Detail: $($lastError.Exception.Message)"
+    }
+}
+
+foreach ($item in $targets)
+{
+    $stopScript = Join-Path $item.FullName "deploy\windows\stop.ps1"
+
+    if (Test-Path -LiteralPath $stopScript)
+    {
+        Write-Host "Menghentikan proses Aminmart Connector: $($item.FullName)"
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $stopScript -PackageRoot $item.FullName
+
+        if ($LASTEXITCODE -ne 0)
+        {
+            Write-Warning "Stop script tidak berhasil sepenuhnya. Mode pembersihan akan memeriksa proses milik folder ini."
+        }
     }
 
+    Remove-InstallationFolder -FolderPath $item.FullName
     Write-Host "Berhasil dihapus: $($item.FullName)"
 }
 
