@@ -197,3 +197,43 @@ AH00436: No installed service named "Apache2.4".
 **Status build dan runtime:** belum diverifikasi setelah perubahan ini. Build GitHub Actions serta uji HTTP di komputer pengguna masih diperlukan.
 
 **Catatan pengujian berikutnya:** jalankan ulang installer agar template menghasilkan `runtime/apache/conf/httpd.conf` terbaru, restart Apache/PHP melalui skrip aplikasi, lalu uji `GET /index.php` dan `POST /api/transaksi-cashless`. Jika masih gagal, aktifkan sementara `LogLevel warn proxy_fcgi:trace5` untuk menangkap pemetaan FastCGI tanpa menebak nilai environment.
+
+
+### 9. API HTTP 500 — pembangunan indeks MyISAM melewati batas waktu PHP 30 detik
+
+**Gejala dari log pengguna (21 Desember 2026):**
+
+```text
+PHP Fatal error: Maximum execution time of 30 seconds exceeded
+app/Services/Aminmart/MyisamPackedRowDecoder.php on line 44
+PHP Fatal error: Maximum execution time of 30 seconds exceeded
+app/Services/Aminmart/MyisamPackedRowDecoder.php on line 151
+```
+
+**Bukti tambahan:**
+- `application-access.log` mencatat POST `/api/transaksi-cashless` menghasilkan HTTP 500.
+- `apache-error.log` tidak menunjukkan kegagalan startup Apache; error berasal dari PHP FastCGI.
+- `AminmartTransactionFinder::findByTransactionId()` memanggil `AminmartTransactionIndex::findOffsets()`.
+- Jika indeks belum tersedia/valid, `AminmartTransactionIndex::ensureIndex()` menjalankan `buildIndex()`.
+- `buildIndex()` memindai seluruh record tabel `djual` dan mendekode setiap record sebelum indeks selesai diterbitkan.
+- Karena eksekusi dihentikan pada 30 detik, indeks belum selesai diterbitkan; request selanjutnya dapat mengulang proses pembangunan indeks.
+
+**Penyebab langsung terverifikasi:** batas eksekusi PHP FastCGI 30 detik menghentikan proses pembangunan indeks awal tabel MyISAM.
+
+**Perbaikan di `deploy/windows/download-runtime.ps1`:**
+- Tambahkan `max_execution_time = 300` ke konfigurasi PHP runtime.
+- Tambahkan `max_input_time = 300`.
+- Batas 300 detik memberi ruang bagi pemindaian awal tabel `djual` untuk menyelesaikan indeks. Setelah indeks terbangun dan valid, request berikutnya hanya mencari bucket indeks dan membaca record yang cocok.
+
+**Commit konfigurasi:** `b65a2bc3dfef777e268bb89deed731d56073dfeb`
+
+**Batasan/risiko yang masih perlu diuji:** jika pembangunan indeks memerlukan lebih dari 300 detik, request masih dapat timeout. Proses indeks saat ini masih sinkron dalam request pertama; belum dipindahkan ke background/CLI job. Jangan menganggap perubahan batas waktu sebagai optimasi kecepatan decoder.
+
+**Status build dan runtime:** menunggu hasil GitHub Actions dan pengujian komputer pengguna.
+
+**Pengujian setelah release diperbarui:**
+1. Jalankan installer terbaru agar PHP runtime dan `php.ini` diperbarui.
+2. Restart Aminmart Connector agar PHP FastCGI membaca konfigurasi baru.
+3. Kirim request API yang sama dan tunggu pembangunan indeks selesai.
+4. Ulangi request yang sama; request kedua seharusnya menggunakan indeks yang sudah tersedia dan jauh lebih cepat.
+5. Jika masih timeout, kirim log baru dan ukuran file `djual.MYD` (atau file data `djual` yang sesuai) agar langkah berikutnya didasarkan pada ukuran sumber sebenarnya.
