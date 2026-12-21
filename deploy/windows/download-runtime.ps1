@@ -123,6 +123,10 @@ $iniContent = $iniContent -replace '(?m)^;?\s*extension_dir\s*=.*$', ('extension
 
 $iniContent += @"
 
+; Batas waktu untuk proses awal pembangunan indeks POS MyISAM.
+max_execution_time = 300
+max_input_time = 300
+
 ; Ekstensi yang diperlukan Aminmart Connector dan Laravel.
 extension=curl
 extension=fileinfo
