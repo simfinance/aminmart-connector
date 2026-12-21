@@ -134,7 +134,33 @@ try
         }
 
         Write-Host "Mencadangkan instalasi lama ke: $backup"
-        Move-Item -LiteralPath $target -Destination $backup
+
+        $moveSucceeded = $false
+        $moveError = $null
+
+        for ($attempt = 1; $attempt -le 8; $attempt++)
+        {
+            try
+            {
+                [GC]::Collect()
+                [GC]::WaitForPendingFinalizers()
+
+                Move-Item -LiteralPath $target -Destination $backup -ErrorAction Stop
+                $moveSucceeded = $true
+                break
+            }
+            catch
+            {
+                $moveError = $_
+                Write-Warning "Folder masih terkunci (percobaan $attempt dari 8). Menunggu sebelum mencoba kembali..."
+                Start-Sleep -Seconds 3
+            }
+        }
+
+        if (-not $moveSucceeded)
+        {
+            throw "Folder instalasi lama masih digunakan proses lain sehingga tidak dapat dicadangkan. Tutup jendela Explorer/terminal yang sedang membuka folder instalasi, lalu jalankan CLEANUP-AMINMART.bat. Detail: $($moveError.Exception.Message)"
+        }
     }
 
     try
