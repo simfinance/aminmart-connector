@@ -90,8 +90,19 @@ if (-not (Test-Path $apacheRoot -PathType Container))
     throw "ServerRoot Apache tidak ditemukan: $apacheRoot"
 }
 
-$apacheOutput = & $httpd -d $apacheRoot -f $configPath -t 2>&1
-$apacheExitCode = $LASTEXITCODE
+$previousErrorActionPreference = $ErrorActionPreference
+try
+{
+    # Apache writes "Syntax OK" to stderr on some Windows PowerShell versions.
+    # Do not treat that diagnostic stream as a terminating PowerShell error.
+    $ErrorActionPreference = "Continue"
+    $apacheOutput = & $httpd -d $apacheRoot -f $configPath -t 2>&1
+    $apacheExitCode = $LASTEXITCODE
+}
+finally
+{
+    $ErrorActionPreference = $previousErrorActionPreference
+}
 
 $apacheOutput | ForEach-Object { Write-Host $_ }
 
