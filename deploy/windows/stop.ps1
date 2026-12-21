@@ -58,6 +58,13 @@ if ((Test-Path -LiteralPath $httpd) -and (Test-Path -LiteralPath $apacheConfig))
     Start-Sleep -Seconds 2
 }
 
+$phpProcesses = @(Get-OwnedPhpProcesses)
+
+foreach ($process in $phpProcesses)
+{
+    Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue
+}
+
 $deadline = (Get-Date).AddSeconds(15)
 
 do
