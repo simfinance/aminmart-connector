@@ -9,7 +9,6 @@ PidFile "${AMINMART_ROOT}/runtime/apache/logs/httpd.pid"
 Listen 0.0.0.0:4514
 ServerName localhost:4514
 
-LoadModule mpm_winnt_module modules/mod_mpm_winnt.so
 LoadModule authz_core_module modules/mod_authz_core.so
 LoadModule authz_host_module modules/mod_authz_host.so
 LoadModule dir_module modules/mod_dir.so
