@@ -5,10 +5,9 @@ Dokumen ini menjadi catatan utama perubahan, error, penyebab, perbaikan, commit,
 ## Status terakhir — 21 Desember 2026
 
 - Branch: `main`
-- Commit kode terakhir: `c278c812988ed8eac13af4e5ec751c38d209ed76`
-- GitHub Actions: **SUCCESS** — [Run 50741177485](https://github.com/simfinance/aminmart-connector/actions/runs/50741177485)
-- Release `windows-latest`: ZIP produksi dan checksum sudah diperbarui setelah build tersebut.
-- Status di komputer pengguna: installer belum terbukti selesai. Pengujian runtime Windows masih diperlukan.
+- Commit perbaikan startup Apache: `91e9bfec4ceeca283f76d4562d10e5313f2d583b`
+- Status build: menunggu hasil GitHub Actions.
+- Status di komputer pengguna: belum diuji ulang dengan skrip terbaru. Pengujian runtime Windows masih diperlukan.
 
 ### Konfigurasi pengguna
 
@@ -77,9 +76,34 @@ Dokumen ini menjadi catatan utama perubahan, error, penyebab, perbaikan, commit,
 
 **Build:** SUCCESS — [Run 50741177485](https://github.com/simfinance/aminmart-connector/actions/runs/50741177485).
 
+### 5. Apache tidak membuat PID file saat startup — penyebab ditemukan dan perbaikan diterapkan
+
+**Error awal:** skrip melaporkan Apache tidak membuat PID file setelah proses startup.
+
+**Log yang diterima dari komputer pengguna:**
+
+```text
+[mpm_winnt:error] (OS 2) The system cannot find the file specified.
+AH00436: No installed service named "Apache2.4".
+```
+
+**Penyebab terverifikasi:** `start.ps1` menjalankan Apache menggunakan argumen `-k start`. Opsi tersebut meminta Apache memulai Windows Service bernama `Apache2.4`, sedangkan instalasi ini memang menjalankan Apache sebagai proses aplikasi mandiri dan tidak memasang Windows Service tersebut.
+
+**Perbaikan di `deploy/windows/start.ps1`:**
+- Hapus argumen `-k start` dari perintah Apache.
+- Jalankan `httpd.exe` langsung sebagai proses mandiri melalui `Start-Process`.
+- Pertahankan direktori kerja, konfigurasi, pengalihan log, dan pemeriksaan PID/proses yang sudah ada.
+- Simpan PID proses awal pada pesan error agar investigasi berikutnya lebih mudah.
+
+**Commit:** `91e9bfec4ceeca283f76d4562d10e5313f2d583b`
+
+**Status build:** menunggu hasil GitHub Actions.
+
+**Hasil pengujian runtime:** belum diuji ulang pada komputer pengguna. Keberhasilan build tidak membuktikan Apache sudah berjalan di Windows pengguna.
+
 ## Hasil yang sudah terbukti di komputer pengguna
 
-Berdasarkan log terakhir:
+Berdasarkan log sebelumnya:
 - Paket ZIP terunduh dan SHA-256 cocok.
 - Apache dan PHP berhasil diunduh serta diekstrak.
 - Runtime berhasil dipasang.
@@ -89,7 +113,7 @@ Berdasarkan log terakhir:
 
 ## Belum diverifikasi
 
-- Installer menyelesaikan semua tahap.
+- Skrip startup terbaru berhasil menjalankan Apache sebagai proses mandiri.
 - PHP FastCGI berjalan pada port 9000.
 - Apache berjalan pada port 4514.
 - Laravel berhasil membaca data POS MyISAM.
@@ -97,36 +121,11 @@ Berdasarkan log terakhir:
 
 ## Langkah berikutnya
 
-1. Unduh ulang `INSTALLER_AMINMART.bat` dari branch `main`.
-2. Jalankan sebagai Administrator pada folder instalasi yang sama.
-3. Masukkan kembali folder sumber POS yang sama.
-4. Pastikan validasi Apache melewati tahap `Syntax OK` dan installer melanjutkan.
-5. Setelah selesai, uji service Apache/PHP, akses port 4514, pembacaan data POS, dan endpoint API.
+1. Tunggu GitHub Actions menyelesaikan build commit terbaru.
+2. Setelah release ZIP diperbarui, jalankan ulang installer dari branch `main` pada folder instalasi yang sama.
+3. Pastikan PHP FastCGI dan Apache berjalan, lalu uji akses port 4514.
+4. Uji pembacaan data POS dan endpoint API dari komputer lain di LAN.
 
 ## Aturan pembaruan checkpoint
 
 Setiap perubahan berikutnya harus mencatat tanggal, gejala/error, penyebab terverifikasi (pisahkan dari dugaan), file yang diubah, perbaikan, commit, status build, hasil pengujian nyata, dan hal yang belum diverifikasi. Build GitHub Actions tidak boleh disebut sebagai bukti bahwa runtime di komputer pengguna sudah berhasil.
-
-### 5. Apache tidak membuat PID file saat startup — belum terdiagnosis
-
-**Error yang dilaporkan**
-
-```text
-Apache tidak membuat PID file.
-Periksa logs/apache-error.log,
-logs/apache-start-error.log, dan
-logs/apache-start-output.log.
-```
-
-**Tahap:** runtime startup, setelah konfigurasi Apache lolos validasi sintaks.
-
-**Pemeriksaan kode awal**
-
-- `start.ps1` menjalankan Apache dengan argumen `-k start`.
-- Skrip menunggu dua detik lalu langsung memeriksa keberadaan PID file.
-- Lokasi PID dikonfigurasi sebagai `runtime/apache/logs/httpd.pid`.
-- Belum ada bukti dari log apakah Apache gagal bind port, gagal memuat dependency, berhenti saat startup, atau hanya terlambat membuat PID file.
-
-**Status penyebab:** belum diketahui. Tidak ada perubahan kode startup dilakukan sebelum isi tiga log diperiksa.
-
-**Tindakan berikutnya:** minta dan periksa isi `logs/apache-error.log`, `logs/apache-start-error.log`, dan `logs/apache-start-output.log`. Setelah penyebab terverifikasi, catat perubahan kode dan hasil build pada entri ini.
