@@ -31,6 +31,6 @@ Artisan::command(
 
         $this->info('Index transaksi dJual sudah tersedia dan valid.');
 
-        return self::SUCCESS;
+        return 0;
     }
 )->purpose('Build or verify the Aminmart dJual transaction index');
