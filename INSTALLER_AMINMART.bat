@@ -42,7 +42,6 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Invoke-WebRequest -U
 if errorlevel 1 (
     echo.
     echo [GAGAL] Skrip persiapan instalasi tidak dapat diunduh.
-    pause
     exit /b 1
 )
 
@@ -53,7 +52,6 @@ del "%PREPARE_SCRIPT%" >nul 2>&1
 if not "%PREPARE_RESULT%"=="0" (
     echo.
     echo [GAGAL] Paket tidak dapat disiapkan. Instalasi lama tidak akan ditimpa.
-    pause
     exit /b %PREPARE_RESULT%
 )
 
@@ -61,7 +59,6 @@ for %%I in ("%TARGET%") do set "TARGET=%%~fI"
 
 if not exist "%TARGET%\deploy\windows\INSTALL-AMINMART.bat" (
     echo [GAGAL] File installer aplikasi tidak ditemukan.
-    pause
     exit /b 1
 )
 
@@ -83,7 +80,6 @@ if not "%INSTALL_RESULT%"=="0" (
     )
     echo.
     echo Instalasi belum selesai. Periksa log recovery sebelum mencoba kembali.
-    pause
     exit /b %INSTALL_RESULT%
 )
 
@@ -91,5 +87,4 @@ echo.
 echo ============================================================
 echo INSTALASI AMINMART CONNECTOR SELESAI
 echo ============================================================
-pause
 exit /b 0
