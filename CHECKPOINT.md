@@ -237,3 +237,35 @@ app/Services/Aminmart/MyisamPackedRowDecoder.php on line 151
 3. Kirim request API yang sama dan tunggu pembangunan indeks selesai.
 4. Ulangi request yang sama; request kedua seharusnya menggunakan indeks yang sudah tersedia dan jauh lebih cepat.
 5. Jika masih timeout, kirim log baru dan ukuran file `djual.MYD` (atau file data `djual` yang sesuai) agar langkah berikutnya didasarkan pada ukuran sumber sebenarnya.
+
+
+### 10. Validasi Apache gagal pada instalasi server aktual — diagnostik diperbaiki
+
+**Gejala dari log pengguna (22 Desember 2026):**
+- Paket produksi berhasil diunduh dan SHA-256 cocok.
+- Apache 2.4.72 x64 VS18 dan PHP 8.3.38 x64 NTS berhasil diunduh serta diekstrak.
+- Konfigurasi Laravel dan application key berhasil dibuat.
+- Instalasi berhenti pada tahap validasi konfigurasi Apache.
+- Installer hanya menampilkan pesan umum dan tidak menampilkan pesan asli Apache.
+
+**Lingkungan pada percobaan ini:**
+- Folder aplikasi: `D:\AminmartConnector`
+- Folder sumber POS: `C:\xampp\mysql\data\INVENTORY`
+- IPv4 server: `192.168.44.65`
+
+**Penyebab:** belum dapat dipastikan dari log yang tersedia. Pesan asli dari `httpd.exe -t` tidak muncul pada output yang dikirim. Visual C++ Runtime adalah salah satu kemungkinan, tetapi belum terbukti sebagai penyebab.
+
+**Perbaikan di `deploy/windows/install.ps1`:**
+- Tangkap stdout dan stderr Apache secara bersamaan.
+- Simpan hasil pemeriksaan ke `logs\apache-config-test.log`.
+- Tampilkan diagnostik Apache pada layar installer.
+- Sertakan exit code dan lokasi log dalam pesan kegagalan.
+- Jangan mengubah atau menghentikan layanan Apache/PHP XAMPP maupun POS.
+
+**Commit:** `4d37b3fbfb50f4cae5935ab94b9268ba8019f476`
+
+**Hasil pengujian:** perubahan skrip sudah dikirim ke branch `main`. Build dan pengujian pada Windows server aktual belum diverifikasi.
+
+**Langkah berikutnya:** setelah paket release diperbarui, pengguna cukup menjalankan installer kembali. Jika validasi gagal, minta pengguna mengirim file `D:\AminmartConnector\logs\apache-config-test.log`. Tidak diperlukan akses PowerShell atau pemeriksaan manual dari pengguna.
+
+**Catatan ruang lingkup:** perubahan ini meningkatkan diagnostik installer; belum menghilangkan ketergantungan Visual C++ Runtime. Pengemasan DLL runtime app-local harus dilakukan setelah pesan Apache atau dependensi yang gagal dimuat teridentifikasi, agar hanya binary yang tepat dan legal untuk redistribusi yang disertakan.
