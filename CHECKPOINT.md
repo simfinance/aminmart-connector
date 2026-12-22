@@ -269,3 +269,32 @@ app/Services/Aminmart/MyisamPackedRowDecoder.php on line 151
 **Langkah berikutnya:** setelah paket release diperbarui, pengguna cukup menjalankan installer kembali. Jika validasi gagal, minta pengguna mengirim file `D:\AminmartConnector\logs\apache-config-test.log`. Tidak diperlukan akses PowerShell atau pemeriksaan manual dari pengguna.
 
 **Catatan ruang lingkup:** perubahan ini meningkatkan diagnostik installer; belum menghilangkan ketergantungan Visual C++ Runtime. Pengemasan DLL runtime app-local harus dilakukan setelah pesan Apache atau dependensi yang gagal dimuat teridentifikasi, agar hanya binary yang tepat dan legal untuk redistribusi yang disertakan.
+
+
+### 11. Visual C++ Runtime otomatis dan pemulihan instalasi gagal — implementasi awal
+
+**Permintaan pengguna:** Visual C++ Runtime harus dipasang otomatis meskipun memerlukan hak Administrator. Jika ditemukan sisa instalasi yang gagal, installer harus melakukan recovery otomatis agar pengguna tidak perlu membersihkan folder atau menjalankan perintah manual.
+
+**Perubahan yang diterapkan:**
+
+- `INSTALLER_AMINMART.bat` memeriksa hak Administrator dan meminta elevasi UAC satu kali sebelum proses unduh, penggantian folder, dan pemasangan prerequisite.
+- `deploy/windows/download-runtime.ps1` memeriksa registry Visual C++ Redistributable x64. Jika belum terpasang atau versinya di bawah minimum 14.50, installer mengunduh paket resmi Microsoft dari `https://aka.ms/vc14/vc_redist.x64.exe`.
+- File VC++ diverifikasi menggunakan Authenticode; instalasi dijalankan silent dengan `/install /quiet /norestart`. Exit code 0, 1638, dan 3010 ditangani secara khusus. Setelah pemasangan, registry diperiksa kembali.
+- File baru `deploy/windows/recover-installation.ps1` menghentikan hanya proses milik Aminmart Connector pada target baru, mengarantina folder instalasi gagal, lalu memulihkan backup instalasi sebelumnya yang valid jika tersedia.
+- Jika tidak ada backup (misalnya instalasi pertama), folder gagal tidak dihapus; folder dipindahkan ke nama `.failed-timestamp` agar log dan bukti kegagalan tetap tersimpan.
+- Installer utama memanggil recovery otomatis ketika konfigurasi aplikasi gagal.
+- `prepare-installation.ps1` memvalidasi keberadaan skrip recovery sebelum mengganti instalasi.
+
+**Batas keselamatan:** recovery hanya menyentuh folder target Aminmart Connector dan proses yang teridentifikasi milik instalasi tersebut. Folder sumber MyISAM POS, XAMPP, dan proses aplikasi lain tidak menjadi target recovery.
+
+**Commit terkait:**
+- VC++ Runtime otomatis: `200538b4bed546349bcb41f2b6700948e965da79`
+- Elevasi dan pemanggilan recovery: `4a2db27711bdf4dd9e42f058d1837cac964d3bd5`
+- Skrip recovery baru: `f14e5c8a836aeb4f0279605ebf53fa73b2c1da66`
+- Koreksi jalur recovery dan petunjuk prerequisite: `b04077e889ed60e48cda4a9c24d8219f30aedb53`
+- Installer mendelegasikan recovery ke installer utama: `2204ecacd06b967b535d0a6509f2e53c42936d80`
+- Validasi skrip recovery dalam paket: `(commit sesudah perubahan ini)`
+
+**Status pengujian:** perubahan sudah dikirim ke branch `main`. GitHub Actions dan pengujian runtime Windows belum diverifikasi. Belum boleh dinyatakan siap produksi sampai workflow selesai dan skenario recovery diuji pada runner Windows.
+
+**Catatan penting:** jika pemasangan VC++ mengembalikan exit code 3010, installer memberi peringatan bahwa restart Windows diperlukan. Karena opsi yang digunakan adalah `/norestart`, installer tidak memaksa restart server yang sedang memproses transaksi.
