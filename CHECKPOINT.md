@@ -409,3 +409,19 @@ Folder simulasi dihapus setelah pemeriksaan berhasil. Pengujian ini tidak menyen
 
 
 **Penyempurnaan tanpa input keyboard:** perintah `pause` pada installer utama juga dihapus agar proses tidak berhenti menunggu tombol setelah berhasil maupun gagal. Dialog UAC Windows tetap muncul saat elevasi Administrator diperlukan; itu merupakan persetujuan keamanan sistem operasi, bukan pertanyaan lokasi/configurasi dari installer.
+
+### 18. Minta lokasi MyISAM alternatif hanya jika lokasi default tidak valid
+
+**Permintaan pengguna (22 Desember 2026):** installer tetap berjalan tanpa input dalam kondisi normal, tetapi boleh meminta lokasi alternatif jika file `djual.frm` tidak ditemukan pada lokasi default.
+
+**Perubahan di `deploy/windows/INSTALL-AMINMART.bat`:**
+- Tetapkan lokasi default `C:\\xampp\\mysql\\data\\INVENTORY`.
+- Periksa keberadaan `djual.frm` sebelum menjalankan konfigurasi environment.
+- Jika file ditemukan, lanjutkan tanpa prompt.
+- Jika file tidak ditemukan, tampilkan peringatan dan minta satu kali lokasi folder MyISAM alternatif.
+- Validasi kembali keberadaan `djual.frm` di lokasi alternatif. Jika tetap tidak ditemukan atau input kosong, hentikan instalasi sehingga mekanisme recovery installer utama dapat berjalan.
+- Hapus perintah `pause` yang tersisa di installer internal agar tidak menunggu input keyboard setelah hasil instalasi.
+
+**Error baru:** belum ada error runtime yang dilaporkan. Build workflow untuk perubahan ini masih perlu diverifikasi.
+
+**Pengujian:** belum diuji pada Windows server aktual. Perlu memastikan jalur normal tidak meminta input dan jalur alternatif hanya muncul ketika file default tidak ditemukan.
