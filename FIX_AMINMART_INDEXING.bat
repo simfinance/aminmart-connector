@@ -3,7 +3,16 @@ setlocal EnableExtensions
 
 title Aminmart Connector - Index Builder
 
-set "APP_ROOT=C:\AminmartConnector"
+set "APP_ROOT="
+
+if exist "F:\PIA\Aminmart\AminmartConnector\artisan" set "APP_ROOT=F:\PIA\Aminmart\AminmartConnector"
+if not defined APP_ROOT if exist "C:\AminmartConnector\artisan" set "APP_ROOT=C:\AminmartConnector"
+
+if not defined APP_ROOT (
+    echo [GAGAL] Instalasi Aminmart Connector tidak ditemukan di lokasi yang dikenal.
+    echo Lokasi yang diperiksa: F:\PIA\Aminmart\AminmartConnector dan C:\AminmartConnector
+    goto :failed
+)
 set "PHP_EXE=%APP_ROOT%\runtime\php\php.exe"
 set "STOP_SCRIPT=%APP_ROOT%\deploy\windows\stop.ps1"
 set "START_BAT=%APP_ROOT%\deploy\windows\start.bat"
@@ -16,7 +25,7 @@ echo ============================================================
 echo          AMINMART CONNECTOR - INDEX BUILDER
 echo ============================================================
 echo.
-echo Lokasi instalasi yang diperiksa:
+echo Lokasi instalasi yang ditemukan:
 echo %APP_ROOT%
 echo.
 
