@@ -385,3 +385,24 @@ Folder simulasi dihapus setelah pemeriksaan berhasil. Pengujian ini tidak menyen
 **Commit perbaikan CI:** `93d2a554f7ec87e1d8108d82abef2062dc9afb2d`
 
 **Status:** menunggu workflow baru. Release tidak diterbitkan oleh run #76 karena validasi recovery gagal.
+
+
+### 17. Installer tanpa input pengguna — lokasi instalasi dan MyISAM ditetapkan
+
+**Permintaan pengguna (22 Desember 2026):** hilangkan seluruh input lokasi saat instalasi dengan nilai tetap:
+- Lokasi aplikasi: `C:\\AminmartConnector`
+- Lokasi sumber MyISAM: `C:\\xampp\\mysql\\data\\INVENTORY`
+
+**Perubahan:**
+- `INSTALLER_AMINMART.bat`: menghapus prompt folder instalasi dan menetapkan `TARGET=C:\\AminmartConnector`.
+- `deploy/windows/INSTALL-AMINMART.bat`: menghapus prompt folder MyISAM dan menetapkan `SOURCE_PATH=C:\\xampp\\mysql\\data\\INVENTORY`.
+- Alur unduh paket, verifikasi SHA-256, preflight runtime, konfigurasi Laravel, validasi Apache, dan recovery tetap dipertahankan.
+- Hak Administrator/UAC masih dapat muncul karena installer perlu memasang Visual C++ Runtime. Ini bukan input lokasi dan tidak dapat dihilangkan tanpa mengubah kebutuhan hak akses.
+
+**Error yang diketahui:** belum ada error runtime baru. Build GitHub Actions untuk perubahan ini belum diverifikasi pada saat checkpoint ditulis.
+
+**Batasan:** skrip konfigurasi tetap memvalidasi keberadaan `djual.frm` di folder MyISAM yang ditetapkan. Jika folder tidak ada atau struktur file berbeda, instalasi akan berhenti dengan error dan recovery akan dijalankan; tidak ada fallback atau prompt lokasi.
+
+**Commit:** dicatat setelah pembaruan file selesai.
+
+**Pengujian:** belum ada uji Windows Server aktual. Wajib menunggu GitHub Actions dan melakukan uji terbatas dengan salinan data POS.
