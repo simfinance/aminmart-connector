@@ -29,11 +29,7 @@ echo Apache/PHP XAMPP dan layanan POS yang sudah berjalan tidak dihentikan.
 echo Port Aminmart Connector tetap TCP 4514.
 echo.
 
-set "DEFAULT_TARGET=%SystemDrive%\AminmartConnector"
-set "TARGET="
-set /p "TARGET=Folder instalasi [%DEFAULT_TARGET%]: "
-
-if not defined TARGET set "TARGET=%DEFAULT_TARGET%"
+set "TARGET=C:\AminmartConnector"
 
 echo.
 echo Lokasi instalasi: %TARGET%
