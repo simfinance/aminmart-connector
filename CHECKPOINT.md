@@ -299,3 +299,43 @@ app/Services/Aminmart/MyisamPackedRowDecoder.php on line 151
 **Status pengujian:** perubahan sudah dikirim ke branch `main`. GitHub Actions dan pengujian runtime Windows belum diverifikasi. Belum boleh dinyatakan siap produksi sampai workflow selesai dan skenario recovery diuji pada runner Windows.
 
 **Catatan penting:** jika pemasangan VC++ mengembalikan exit code 3010, installer memberi peringatan bahwa restart Windows diperlukan. Karena opsi yang digunakan adalah `/norestart`, installer tidak memaksa restart server yang sedang memproses transaksi.
+
+
+### 12. Preflight runtime sebelum menyentuh instalasi lama — diterapkan
+
+**Masalah risiko:** sebelumnya `prepare-installation.ps1` menghentikan dan memindahkan instalasi lama setelah hanya memvalidasi isi ZIP. Runtime Apache/PHP baru baru diunduh pada tahap berikutnya. Jika unduhan runtime atau validasi Apache gagal, server sudah kehilangan layanan lama.
+
+**Perbaikan di `deploy/windows/prepare-installation.ps1`:**
+- Setelah paket diekstrak ke folder staging, jalankan `download-runtime.ps1` pada staging terlebih dahulu.
+- Periksa PHP CLI, seluruh ekstensi wajib, dan executable PHP FastCGI.
+- Jalankan `install.ps1` pada staging untuk membentuk konfigurasi Apache dan menjalankan `httpd.exe -t`.
+- Semua preflight harus lulus sebelum proses lama dihentikan atau folder target dipindahkan.
+- Jika preflight gagal, folder instalasi lama tidak disentuh.
+
+**Perbaikan di `deploy/windows/download-runtime.ps1`:**
+- Tambahkan pemeriksaan Windows 64-bit.
+- Tolak Windows dengan versi utama di bawah 10 (baseline Windows 10 / Windows Server 2016) sebelum memasang runtime.
+
+**Perbaikan di `INSTALLER_AMINMART.bat`:**
+- Deteksi elevasi menggunakan Windows Security Principal, bukan `net session`, untuk menghindari ketergantungan pada status layanan Server.
+
+### 13. CI menguji runtime Windows sebelum menerbitkan release — diterapkan
+
+**Perubahan di `.github/workflows/build-windows-distribution.yml`:**
+- Workflow menjalankan skrip runtime installer yang sama dengan installer produksi.
+- Uji PHP CLI dan pemuatan ekstensi wajib.
+- Uji executable PHP FastCGI.
+- Jalankan validasi konfigurasi Apache melalui `install.ps1`.
+- Jalankan PHP FastCGI dan pastikan listener lokal TCP 9000 berhasil dibuka.
+- Runtime sementara dibuang sebelum ZIP aplikasi dibuat, sehingga paket aplikasi tidak membundel salinan runtime hasil CI.
+- Release hanya diterbitkan jika langkah validasi runtime tersebut lulus.
+
+**Batas pengujian:** CI menguji binary dan konfigurasi runtime pada runner Windows, tetapi belum menjalankan endpoint Laravel dengan folder MyISAM POS aktual atau menguji kompatibilitas terhadap setiap varian Windows Server. Itu tetap membutuhkan uji integrasi terkontrol di luar server transaksi.
+
+**Commit perubahan:**
+- Preflight staging: `5c687ff5e770ff9124bfbfd5c37c5f27e81a2165`
+- CI runtime tests: `189db3219f3be702599b8f21435ef76467a4b0a7`
+- Deteksi elevasi: `6fbe797e01bec9b009d0dce1f914a7372186ec30`
+- Preflight OS: `e42b6473adc6c6f3ec8a88de7f68df41a3abca79`
+
+**Status build:** menunggu hasil workflow pada commit terbaru. Belum ada bukti pengujian runtime di server aktual.
