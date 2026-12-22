@@ -8,6 +8,9 @@ set "PHP_EXE=%APP_ROOT%\runtime\php\php.exe"
 set "STOP_SCRIPT=%APP_ROOT%\deploy\windows\stop.ps1"
 set "START_BAT=%APP_ROOT%\deploy\windows\start.bat"
 set "INDEX_LOG=%APP_ROOT%\logs\index-build-manual.log"
+set "ROUTE_FILE=%APP_ROOT%\routes\console.php"
+set "ROUTE_TEMP=%APP_ROOT%\routes\console.php.index-update"
+set "ROUTE_BACKUP=%APP_ROOT%\routes\console.php.before-index-update"
 
 echo ============================================================
 echo          AMINMART CONNECTOR - INDEX BUILDER
@@ -33,6 +36,11 @@ if not exist "%PHP_EXE%" (
     goto :failed
 )
 
+if not exist "%ROUTE_FILE%" (
+    echo [GAGAL] File routes\console.php tidak ditemukan.
+    goto :failed
+)
+
 if not exist "%STOP_SCRIPT%" (
     echo [GAGAL] Skrip penghentian layanan tidak ditemukan.
     goto :failed
@@ -45,16 +53,40 @@ if not exist "%START_BAT%" (
 
 if not exist "%APP_ROOT%\logs" mkdir "%APP_ROOT%\logs"
 
-echo [1/4] Menghentikan sementara layanan Aminmart Connector...
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%STOP_SCRIPT%"
+echo [1/5] Mengunduh patch perintah indexing resmi...
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/simfinance/aminmart-connector/main/routes/console.php' -OutFile '%ROUTE_TEMP%'; $content = Get-Content -Raw -LiteralPath '%ROUTE_TEMP%'; if ($content -notmatch \"aminmart:index\") { throw 'Patch tidak memuat perintah aminmart:index.' }"
 if errorlevel 1 (
-    echo [GAGAL] Layanan tidak berhasil dihentikan dengan aman.
-    echo Indexing dibatalkan.
+    echo [GAGAL] Patch indexing tidak dapat diunduh atau divalidasi.
+    del "%ROUTE_TEMP%" >nul 2>&1
     goto :failed
 )
 
 echo.
-echo [2/4] Menjalankan indexing melalui PHP CLI...
+echo [2/5] Menghentikan sementara layanan Aminmart Connector...
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%STOP_SCRIPT%"
+if errorlevel 1 (
+    echo [GAGAL] Layanan tidak berhasil dihentikan dengan aman.
+    del "%ROUTE_TEMP%" >nul 2>&1
+    goto :failed
+)
+
+if not exist "%ROUTE_BACKUP%" (
+    copy "%ROUTE_FILE%" "%ROUTE_BACKUP%" >nul
+    if errorlevel 1 (
+        echo [GAGAL] Backup routes\console.php tidak berhasil dibuat.
+        goto :restart_after_failure
+    )
+)
+
+copy /Y "%ROUTE_TEMP%" "%ROUTE_FILE%" >nul
+if errorlevel 1 (
+    echo [GAGAL] Patch perintah indexing tidak dapat diterapkan.
+    goto :restart_after_failure
+)
+del "%ROUTE_TEMP%" >nul 2>&1
+
+echo.
+echo [3/5] Menjalankan indexing melalui PHP CLI...
 echo Log indexing: %INDEX_LOG%
 echo.
 set "PHPRC=%APP_ROOT%\runtime\php\php.ini"
@@ -73,7 +105,7 @@ if not "%INDEX_EXIT_CODE%"=="0" (
 )
 
 echo.
-echo [3/4] Indexing berhasil. Menjalankan kembali layanan...
+echo [4/5] Indexing berhasil. Menjalankan kembali layanan...
 call "%START_BAT%"
 if errorlevel 1 (
     echo.
@@ -83,17 +115,18 @@ if errorlevel 1 (
 )
 
 echo.
-echo [4/4] Selesai.
+echo [5/5] Selesai.
 echo ============================================================
 echo INDEXING BERHASIL
 echo ============================================================
 echo Index dJual sudah tersedia atau sebelumnya sudah valid.
 echo Log: %INDEX_LOG%
+echo Backup command: %ROUTE_BACKUP%
 exit /b 0
 
 :restart_after_failure
 echo.
-echo [3/4] Mencoba menjalankan kembali layanan setelah indexing gagal...
+echo [4/5] Mencoba menjalankan kembali layanan setelah indexing gagal...
 call "%START_BAT%"
 if errorlevel 1 (
     echo [PERINGATAN] Layanan juga gagal dijalankan kembali.
