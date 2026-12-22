@@ -19,8 +19,83 @@ $phpUrl = "https://downloads.php.net/~windows/releases/archives/php-8.3.38-nts-W
 $phpFile = Join-Path $downloadRoot "php-8.3.38-nts-win32-vs16-x64.zip"
 $phpSha256 = "609140C75D5A7AF995AB350BE3F5A0013940B9C36BFB5D7396CE11C94A50CA03"
 
+
 New-Item -ItemType Directory -Force -Path $downloadRoot | Out-Null
 New-Item -ItemType Directory -Force -Path $tempRoot | Out-Null
+
+function Install-VisualCppRuntime
+{
+    $minimumVersion = [version]"14.50.0.0"
+    $registryPath = "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64"
+    $installedVersion = $null
+
+    try
+    {
+        $runtime = Get-ItemProperty -LiteralPath $registryPath -ErrorAction Stop
+
+        if ($runtime.Installed -eq 1 -and $runtime.Version)
+        {
+            $versionText = ([string]$runtime.Version) -replace "^v", ""
+            $installedVersion = [version]$versionText
+        }
+    }
+    catch
+    {
+        $installedVersion = $null
+    }
+
+    if ($null -ne $installedVersion -and $installedVersion -ge $minimumVersion)
+    {
+        Write-Host "Microsoft Visual C++ Redistributable x64 sudah memenuhi versi minimum: $installedVersion"
+        return
+    }
+
+    Write-Host "Memasang atau memperbarui Microsoft Visual C++ Redistributable x64..."
+    $installerPath = Join-Path $tempRoot "vc_redist.x64.exe"
+    $installerUrl = "https://aka.ms/vc14/vc_redist.x64.exe"
+
+    Invoke-WebRequest -Uri $installerUrl -OutFile $installerPath -UseBasicParsing
+
+    $signature = Get-AuthenticodeSignature -FilePath $installerPath
+
+    if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch "Microsoft")
+    {
+        Remove-Item -LiteralPath $installerPath -Force -ErrorAction SilentlyContinue
+        throw "Validasi tanda tangan digital Microsoft Visual C++ Redistributable gagal. Instalasi dibatalkan."
+    }
+
+    $process = Start-Process -FilePath $installerPath -ArgumentList "/install /quiet /norestart" -Wait -PassThru
+    Remove-Item -LiteralPath $installerPath -Force -ErrorAction SilentlyContinue
+
+    if ($process.ExitCode -notin @(0, 1638, 3010))
+    {
+        throw "Pemasangan Microsoft Visual C++ Redistributable gagal dengan exit code $($process.ExitCode)."
+    }
+
+    if ($process.ExitCode -eq 3010)
+    {
+        Write-Warning "Visual C++ Runtime meminta restart Windows. Restart diperlukan sebelum runtime Apache/PHP dapat dipastikan berjalan."
+    }
+
+    $runtime = Get-ItemProperty -LiteralPath $registryPath -ErrorAction SilentlyContinue
+
+    if ($null -eq $runtime -or $runtime.Installed -ne 1)
+    {
+        throw "Visual C++ Redistributable x64 belum terdeteksi setelah proses pemasangan."
+    }
+
+    $versionText = ([string]$runtime.Version) -replace "^v", ""
+    $installedVersion = [version]$versionText
+
+    if ($installedVersion -lt $minimumVersion)
+    {
+        throw "Versi Visual C++ Runtime setelah pemasangan masih di bawah minimum $minimumVersion."
+    }
+
+    Write-Host "Microsoft Visual C++ Redistributable x64 siap digunakan: $installedVersion"
+}
+
+Install-VisualCppRuntime
 
 function Get-VerifiedArchive
 {
