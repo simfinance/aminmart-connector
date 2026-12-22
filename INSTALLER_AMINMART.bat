@@ -4,8 +4,10 @@ setlocal EnableExtensions EnableDelayedExpansion
 title Aminmart Connector - Online Installer
 
 :: Elevate once so the installer can install Microsoft prerequisites.
-net session >nul 2>&1
-if not "%ERRORLEVEL%"=="0" (
+set "IS_ADMIN="
+for /f %%A in ('powershell.exe -NoProfile -Command "$identity = [Security.Principal.WindowsIdentity]::GetCurrent(); $principal = New-Object Security.Principal.WindowsPrincipal($identity); if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { 'YES' } else { 'NO' }"') do set "IS_ADMIN=%%A"
+
+if /I not "%IS_ADMIN%"=="YES" (
     echo Meminta hak Administrator untuk memasang prerequisite resmi Microsoft...
     powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
     exit /b
