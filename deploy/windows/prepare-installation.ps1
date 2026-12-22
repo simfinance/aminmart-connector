@@ -83,6 +83,7 @@ try
         "deploy\windows\download-runtime.ps1",
         "deploy\windows\install.bat",
         "deploy\windows\install.ps1",
+        "deploy\windows\recover-installation.ps1",
         "deploy\windows\start.ps1",
         "deploy\windows\stop.ps1",
         "deploy\windows\apache\httpd.conf.template"
