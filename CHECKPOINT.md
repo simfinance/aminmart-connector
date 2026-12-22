@@ -480,3 +480,5 @@ Folder simulasi dihapus setelah pemeriksaan berhasil. Pengujian ini tidak menyen
 
 **Hasil pengujian:** belum diverifikasi. Perlu menjalankan CI untuk memastikan command dan paket tetap valid, lalu uji script pada server dengan data POS yang aman/stabil.
 
+
+- Koreksi lanjutan script: ekspresi PowerShell untuk memvalidasi nama perintah menggunakan string literal single-quoted agar tidak bergantung pada escaping tanda kutip di CMD. Commit: f9fb213d110af95b468faf75b59b96c1a99f0fc1.
