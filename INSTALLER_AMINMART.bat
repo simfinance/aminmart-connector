@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableExtensions
+setlocal EnableExtensions EnableDelayedExpansion
 
 title Aminmart Connector - Online Installer
 
@@ -79,8 +79,8 @@ if not "%INSTALL_RESULT%"=="0" (
     echo.
     echo Instalasi gagal. Menjalankan pemulihan otomatis...
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%TARGET%\deploy\windows\recover-installation.ps1" -TargetPath "%TARGET%"
-    set "RECOVERY_RESULT=%ERRORLEVEL%"
-    if not "%RECOVERY_RESULT%"=="0" (
+    set "RECOVERY_RESULT=!ERRORLEVEL!"
+    if not "!RECOVERY_RESULT!"=="0" (
         echo [PERINGATAN] Pemulihan otomatis tidak tuntas. Log disimpan di folder induk instalasi.
     )
     echo.
