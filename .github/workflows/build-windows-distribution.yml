@@ -62,7 +62,90 @@ jobs:
               throw "Folder vendor tidak berhasil dibuat."
           }
 
+          Write-Host "Validating the same Apache/PHP runtime used by the Windows installer..."
+          $runtimeScript = Join-Path $stage "deploy/windows/download-runtime.ps1"
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $runtimeScript -PackageRoot $stage
+          if ($LASTEXITCODE -ne 0)
+          {
+              throw "Runtime prerequisite/download validation failed."
+          }
+
+          $phpExe = Join-Path $stage "runtime/php/php.exe"
+          $phpCgi = Join-Path $stage "runtime/php/php-cgi.exe"
+          $apacheInstall = Join-Path $stage "deploy/windows/install.ps1"
+
+          & $phpExe -v
+          if ($LASTEXITCODE -ne 0)
+          {
+              throw "PHP CLI smoke test failed."
+          }
+
+          $modules = @(& $phpExe -m 2>&1)
+          if ($LASTEXITCODE -ne 0)
+          {
+              throw "PHP extension loading failed: $($modules -join ' ')"
+          }
+
+          foreach ($extension in @("curl", "fileinfo", "mbstring", "openssl", "pdo_sqlite", "sqlite3", "zip"))
+          {
+              if ($modules -notcontains $extension)
+              {
+                  throw "Required PHP extension is not loaded: $extension"
+              }
+          }
+
+          & $phpCgi -v
+          if ($LASTEXITCODE -ne 0)
+          {
+              throw "PHP FastCGI executable smoke test failed."
+          }
+
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $apacheInstall -PackageRoot $stage
+          if ($LASTEXITCODE -ne 0)
+          {
+              throw "Apache configuration validation failed."
+          }
+
+          $fastCgi = Start-Process -FilePath $phpCgi -ArgumentList @("-b", "127.0.0.1:9000") -WorkingDirectory (Split-Path $phpCgi -Parent) -WindowStyle Hidden -PassThru
+          try
+          {
+              $ready = $false
+              for ($attempt = 1; $attempt -le 20; $attempt++)
+              {
+                  Start-Sleep -Milliseconds 500
+                  $client = New-Object System.Net.Sockets.TcpClient
+                  try
+                  {
+                      $client.Connect("127.0.0.1", 9000)
+                      $ready = $true
+                      break
+                  }
+                  catch
+                  {
+                  }
+                  finally
+                  {
+                      $client.Dispose()
+                  }
+              }
+
+              if (-not $ready)
+              {
+                  throw "PHP FastCGI did not open 127.0.0.1:9000."
+              }
+          }
+          finally
+          {
+              if ($null -ne $fastCgi -and -not $fastCgi.HasExited)
+              {
+                  Stop-Process -Id $fastCgi.Id -Force
+              }
+          }
+
+          Write-Host "Windows runtime preflight passed: PHP CLI, required extensions, PHP FastCGI listener, and Apache configuration."
+
           Remove-Item (Join-Path $stage ".env") -Force -ErrorAction SilentlyContinue
+          Remove-Item (Join-Path $stage "runtime") -Recurse -Force -ErrorAction SilentlyContinue
           $zip = Join-Path $env:GITHUB_WORKSPACE "AminmartConnector-Windows.zip"
           if (Test-Path $zip)
           {
