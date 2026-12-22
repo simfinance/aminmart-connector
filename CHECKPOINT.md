@@ -482,3 +482,14 @@ Folder simulasi dihapus setelah pemeriksaan berhasil. Pengujian ini tidak menyen
 
 
 - Koreksi lanjutan script: ekspresi PowerShell untuk memvalidasi nama perintah menggunakan string literal single-quoted agar tidak bergantung pada escaping tanda kutip di CMD. Commit: f9fb213d110af95b468faf75b59b96c1a99f0fc1.
+
+
+### 2026-12-22 — Penyesuaian lokasi script indexing
+
+**Temuan:** Script sebelumnya hanya mencari instalasi di `C:\AminmartConnector`, sedangkan checkpoint konfigurasi terakhir mencatat instalasi pengguna berada di `F:\PIA\Aminmart\AminmartConnector`.
+
+**Perbaikan:** `FIX_AMINMART_INDEXING.bat` sekarang mencari lokasi instalasi di kedua lokasi tersebut dan memilih lokasi pertama yang memiliki `artisan`. Tidak meminta input path kepada operator.
+
+**Catatan:** Perubahan ini hanya memperbaiki deteksi lokasi. Script tetap menggunakan PHP CLI dari folder runtime aplikasi, membangun atau memverifikasi index melalui perintah Artisan, lalu mencoba menyalakan kembali layanan. Tidak ada pengujian yang dijalankan pada server pengguna.
+
+**Status validasi:** Menunggu GitHub Actions untuk commit perbaikan ini. Belum ada klaim keberhasilan runtime pada server pengguna.
