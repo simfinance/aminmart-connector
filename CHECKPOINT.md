@@ -293,7 +293,8 @@ app/Services/Aminmart/MyisamPackedRowDecoder.php on line 151
 - Skrip recovery baru: `f14e5c8a836aeb4f0279605ebf53fa73b2c1da66`
 - Koreksi jalur recovery dan petunjuk prerequisite: `b04077e889ed60e48cda4a9c24d8219f30aedb53`
 - Installer mendelegasikan recovery ke installer utama: `2204ecacd06b967b535d0a6509f2e53c42936d80`
-- Validasi skrip recovery dalam paket: `(commit sesudah perubahan ini)`
+- Validasi skrip recovery dalam paket: `39a412a286b240d32a91c768bbf688322d78345d`
+- Perbaikan pembacaan exit code recovery pada batch: `b2f56c33968e8fae687bc5d90ddf9ca6d0b71055`
 
 **Status pengujian:** perubahan sudah dikirim ke branch `main`. GitHub Actions dan pengujian runtime Windows belum diverifikasi. Belum boleh dinyatakan siap produksi sampai workflow selesai dan skenario recovery diuji pada runner Windows.
 
