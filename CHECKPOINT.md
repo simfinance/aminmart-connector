@@ -364,3 +364,24 @@ Folder simulasi dihapus setelah pemeriksaan berhasil. Pengujian ini tidak menyen
 **Commit:** `ddd96c4caab23bb523109cab2c4c0aadfaa415c0`
 
 **Status pengujian:** menunggu workflow Windows terbaru.
+
+
+### 16. Temuan CI recovery assertion — diperbaiki
+
+**Hasil workflow #76:** runtime preflight lulus:
+- Visual C++ Runtime terdeteksi.
+- Apache dan PHP berhasil diunduh dan diekstrak.
+- PHP CLI dan PHP FastCGI dapat dijalankan.
+- Ekstensi PHP wajib berhasil dimuat.
+- Apache mengembalikan `Syntax OK`.
+- PHP FastCGI membuka listener TCP 9000.
+
+**Kegagalan CI:** simulasi recovery berhasil mengarantina instalasi gagal dan memulihkan backup, tetapi assertion workflow gagal karena `Get-Content -Raw` menyertakan newline pada marker file sehingga perbandingan string mentah tidak cocok.
+
+**Penyebab:** kesalahan pada assertion pengujian CI, bukan kegagalan proses recovery. Log recovery secara eksplisit menyatakan backup berhasil dipulihkan.
+
+**Perbaikan:** pangkas whitespace marker dengan `.Trim()` sebelum dibandingkan.
+
+**Commit perbaikan CI:** `93d2a554f7ec87e1d8108d82abef2062dc9afb2d`
+
+**Status:** menunggu workflow baru. Release tidak diterbitkan oleh run #76 karena validasi recovery gagal.
