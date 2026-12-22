@@ -159,7 +159,7 @@ jobs:
               throw "Automatic recovery script returned a failure exit code."
           }
 
-          $restoredMarker = Get-Content -Raw -LiteralPath (Join-Path $recoveryTarget "artisan")
+          $restoredMarker = (Get-Content -Raw -LiteralPath (Join-Path $recoveryTarget "artisan")).Trim()
           if ($restoredMarker -ne "previous-working-install")
           {
               throw "Automatic recovery did not restore the previous installation."
