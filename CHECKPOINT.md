@@ -353,3 +353,14 @@ Folder simulasi dihapus setelah pemeriksaan berhasil. Pengujian ini tidak menyen
 **Commit:** `c10a410fb0234e9400776e468d4563943ef2fe28`
 
 **Status:** menunggu GitHub Actions terbaru. Tes ini memvalidasi alur rollback folder dan karantina, bukan penghentian proses pada Windows Server aktual.
+
+
+### 15. Visual C++ meminta restart — hentikan instalasi sebelum cutover
+
+**Risiko:** kode awal menerima exit code 3010 dari installer VC++ (restart diperlukan) dan hanya menampilkan peringatan, lalu melanjutkan validasi Apache/PHP.
+
+**Perbaikan:** `download-runtime.ps1` sekarang menghentikan proses staging jika VC++ mengembalikan 3010. Karena runtime diuji pada staging sebelum instalasi lama dihentikan, layanan lama tetap tidak disentuh. Pengguna perlu menjadwalkan restart server sesuai prosedur operasional, lalu menjalankan installer kembali.
+
+**Commit:** `ddd96c4caab23bb523109cab2c4c0aadfaa415c0`
+
+**Status pengujian:** menunggu workflow Windows terbaru.
