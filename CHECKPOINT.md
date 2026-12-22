@@ -339,3 +339,17 @@ app/Services/Aminmart/MyisamPackedRowDecoder.php on line 151
 - Preflight OS: `e42b6473adc6c6f3ec8a88de7f68df41a3abca79`
 
 **Status build:** menunggu hasil workflow pada commit terbaru. Belum ada bukti pengujian runtime di server aktual.
+
+
+### 14. Uji otomatis rollback instalasi — ditambahkan ke CI
+
+**Perubahan:** workflow Windows kini membuat direktori uji terisolasi yang berisi instalasi gagal dan backup instalasi sebelumnya. Workflow menjalankan `recover-installation.ps1`, lalu memverifikasi bahwa:
+- Backup sebelumnya kembali menjadi folder target.
+- Marker file target berisi isi backup yang benar.
+- Folder instalasi gagal tetap disimpan dengan suffix `.failed-timestamp`.
+
+Folder simulasi dihapus setelah pemeriksaan berhasil. Pengujian ini tidak menyentuh folder aplikasi atau data POS server aktual.
+
+**Commit:** `c10a410fb0234e9400776e468d4563943ef2fe28`
+
+**Status:** menunggu GitHub Actions terbaru. Tes ini memvalidasi alur rollback folder dan karantina, bukan penghentian proses pada Windows Server aktual.
