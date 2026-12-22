@@ -3,6 +3,14 @@ setlocal EnableExtensions
 
 title Aminmart Connector - Online Installer
 
+:: Elevate once so the installer can install Microsoft prerequisites.
+net session >nul 2>&1
+if not "%ERRORLEVEL%"=="0" (
+    echo Meminta hak Administrator untuk memasang prerequisite resmi Microsoft...
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
+    exit /b
+)
+
 echo ============================================================
 echo              AMINMART CONNECTOR INSTALLER
 echo ============================================================
@@ -69,8 +77,14 @@ set "INSTALL_RESULT=%ERRORLEVEL%"
 
 if not "%INSTALL_RESULT%"=="0" (
     echo.
-    echo Instalasi belum selesai. Backup instalasi sebelumnya, jika ada,
-    echo tetap disimpan dengan akhiran .backup-tanggal.
+    echo Instalasi gagal. Menjalankan pemulihan otomatis...
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%TARGET%\\deploy\\windows\\recover-installation.ps1" -TargetPath "%TARGET%"
+    set "RECOVERY_RESULT=%ERRORLEVEL%"
+    if not "%RECOVERY_RESULT%"=="0" (
+        echo [PERINGATAN] Pemulihan otomatis tidak tuntas. Log disimpan di folder induk instalasi.
+    )
+    echo.
+    echo Instalasi belum selesai. Periksa log recovery sebelum mencoba kembali.
     pause
     exit /b %INSTALL_RESULT%
 )
