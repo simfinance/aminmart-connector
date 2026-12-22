@@ -406,3 +406,6 @@ Folder simulasi dihapus setelah pemeriksaan berhasil. Pengujian ini tidak menyen
 **Commit:** dicatat setelah pembaruan file selesai.
 
 **Pengujian:** belum ada uji Windows Server aktual. Wajib menunggu GitHub Actions dan melakukan uji terbatas dengan salinan data POS.
+
+
+**Penyempurnaan tanpa input keyboard:** perintah `pause` pada installer utama juga dihapus agar proses tidak berhenti menunggu tombol setelah berhasil maupun gagal. Dialog UAC Windows tetap muncul saat elevasi Administrator diperlukan; itu merupakan persetujuan keamanan sistem operasi, bukan pertanyaan lokasi/configurasi dari installer.
