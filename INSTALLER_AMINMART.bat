@@ -21,7 +21,7 @@ echo.
 echo Persyaratan:
 echo - Windows PowerShell.
 echo - Koneksi internet.
-echo - Microsoft Visual C++ Redistributable x64 yang sesuai.
+echo - Hak Administrator untuk memasang prerequisite Windows secara otomatis.
 echo.
 echo Apache/PHP XAMPP dan layanan POS yang sudah berjalan tidak dihentikan.
 echo Port Aminmart Connector tetap TCP 4514.
@@ -78,7 +78,7 @@ set "INSTALL_RESULT=%ERRORLEVEL%"
 if not "%INSTALL_RESULT%"=="0" (
     echo.
     echo Instalasi gagal. Menjalankan pemulihan otomatis...
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%TARGET%\\deploy\\windows\\recover-installation.ps1" -TargetPath "%TARGET%"
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%TARGET%\deploy\windows\recover-installation.ps1" -TargetPath "%TARGET%"
     set "RECOVERY_RESULT=%ERRORLEVEL%"
     if not "%RECOVERY_RESULT%"=="0" (
         echo [PERINGATAN] Pemulihan otomatis tidak tuntas. Log disimpan di folder induk instalasi.
