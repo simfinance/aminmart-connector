@@ -144,6 +144,37 @@ jobs:
 
           Write-Host "Windows runtime preflight passed: PHP CLI, required extensions, PHP FastCGI listener, and Apache configuration."
 
+          Write-Host "Testing automatic recovery using isolated temporary folders..."
+          $recoveryTestRoot = Join-Path $env:RUNNER_TEMP "AminmartRecoveryTest"
+          $recoveryTarget = Join-Path $recoveryTestRoot "AminmartConnector"
+          $recoveryBackup = $recoveryTarget + ".backup-20261222-000000"
+          New-Item -ItemType Directory -Force -Path $recoveryTarget, $recoveryBackup | Out-Null
+          Set-Content -LiteralPath (Join-Path $recoveryTarget "artisan") -Value "failed-install"
+          Set-Content -LiteralPath (Join-Path $recoveryBackup "artisan") -Value "previous-working-install"
+
+          $recoveryScript = Join-Path $stage "deploy/windows/recover-installation.ps1"
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $recoveryScript -TargetPath $recoveryTarget
+          if ($LASTEXITCODE -ne 0)
+          {
+              throw "Automatic recovery script returned a failure exit code."
+          }
+
+          $restoredMarker = Get-Content -Raw -LiteralPath (Join-Path $recoveryTarget "artisan")
+          if ($restoredMarker -ne "previous-working-install")
+          {
+              throw "Automatic recovery did not restore the previous installation."
+          }
+
+          $quarantined = Get-ChildItem -LiteralPath $recoveryTestRoot -Directory -Filter "AminmartConnector.failed-*" |
+              Select-Object -First 1
+          if ($null -eq $quarantined)
+          {
+              throw "Failed installation was not preserved in quarantine."
+          }
+
+          Write-Host "Automatic recovery test passed: previous installation restored and failed folder quarantined."
+          Remove-Item -LiteralPath $recoveryTestRoot -Recurse -Force
+
           Remove-Item (Join-Path $stage ".env") -Force -ErrorAction SilentlyContinue
           Remove-Item (Join-Path $stage "runtime") -Recurse -Force -ErrorAction SilentlyContinue
           $zip = Join-Path $env:GITHUB_WORKSPACE "AminmartConnector-Windows.zip"
