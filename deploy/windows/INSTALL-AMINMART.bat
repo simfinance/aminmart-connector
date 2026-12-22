@@ -14,7 +14,7 @@ echo Lokasi aplikasi: %TARGET%
 echo.
 echo Persyaratan:
 echo - Koneksi internet untuk mengunduh runtime Apache dan PHP.
-echo - Microsoft Visual C++ Redistributable x64 yang sesuai.
+echo - Hak Administrator (sudah diminta oleh installer utama).
 echo.
 echo Composer, Git, Node.js, dan akun GitHub tidak diperlukan.
 echo Installer tidak mengubah atau menjalankan MySQL maupun Apache XAMPP.
@@ -83,7 +83,6 @@ exit /b 0
 :failed
 echo.
 echo ============================================================
-echo INSTALASI GAGAL - Periksa pesan di atas.
+echo INSTALASI GAGAL - Pemulihan otomatis akan dijalankan oleh installer utama.
 echo ============================================================
-pause
 exit /b 1
