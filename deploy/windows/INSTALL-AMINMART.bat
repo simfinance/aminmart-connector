@@ -47,12 +47,7 @@ echo [2/4] Menyiapkan file konfigurasi Laravel...
 if not exist ".env" copy ".env.example" ".env" >nul
 if errorlevel 1 goto :failed
 
-set "SOURCE_PATH="
-set /p "SOURCE_PATH=Masukkan folder database MyISAM POS (contoh D:\POS\INVENTORY): "
-if not defined SOURCE_PATH (
-    echo [GAGAL] Folder database POS wajib diisi.
-    goto :failed
-)
+set "SOURCE_PATH=C:\xampp\mysql\data\INVENTORY"
 
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%TARGET%\deploy\windows\configure-environment.ps1" -SourcePath "%SOURCE_PATH%" -ProjectRoot "%TARGET%"
 if errorlevel 1 goto :failed
