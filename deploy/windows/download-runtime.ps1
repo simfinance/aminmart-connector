@@ -85,7 +85,7 @@ function Install-VisualCppRuntime
 
     if ($process.ExitCode -eq 3010)
     {
-        Write-Warning "Visual C++ Runtime meminta restart Windows. Restart diperlukan sebelum runtime Apache/PHP dapat dipastikan berjalan."
+        throw "Visual C++ Runtime berhasil dipasang tetapi Windows meminta restart. Instalasi Aminmart Connector dihentikan sebelum mengganti aplikasi yang sedang berjalan. Jadwalkan restart server, lalu jalankan installer kembali."
     }
 
     $runtime = Get-ItemProperty -LiteralPath $registryPath -ErrorAction SilentlyContinue
