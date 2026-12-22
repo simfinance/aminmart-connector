@@ -106,6 +106,58 @@ try
         Remove-Item -LiteralPath (Join-Path $stage ".env") -Force
     }
 
+    # Validate the complete runtime in the staging directory before touching
+    # the existing production installation.
+    Write-Host "[4/6] Memasang dan memvalidasi prerequisite serta runtime pada staging..."
+    $runtimeScript = Join-Path $stage "deploy\windows\download-runtime.ps1"
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $runtimeScript -PackageRoot $stage
+
+    if ($LASTEXITCODE -ne 0)
+    {
+        throw "Pemeriksaan Visual C++ Runtime atau pengunduhan runtime Apache/PHP gagal. Instalasi lama tetap utuh."
+    }
+
+    $phpExe = Join-Path $stage "runtime\php\php.exe"
+    $phpCgi = Join-Path $stage "runtime\php\php-cgi.exe"
+    $requiredExtensions = @("curl", "fileinfo", "mbstring", "openssl", "pdo_sqlite", "sqlite3", "zip")
+
+    & $phpExe -v
+    if ($LASTEXITCODE -ne 0)
+    {
+        throw "PHP CLI tidak dapat dijalankan pada staging. Instalasi lama tetap utuh."
+    }
+
+    $loadedExtensions = @(& $phpExe -m 2>&1)
+    if ($LASTEXITCODE -ne 0)
+    {
+        throw "PHP gagal memuat modul. Detail: $($loadedExtensions -join ' ')"
+    }
+
+    foreach ($extension in $requiredExtensions)
+    {
+        if ($loadedExtensions -notcontains $extension)
+        {
+            throw "Ekstensi PHP wajib '$extension' tidak berhasil dimuat. Instalasi lama tetap utuh."
+        }
+    }
+
+    & $phpCgi -v
+    if ($LASTEXITCODE -ne 0)
+    {
+        throw "PHP FastCGI tidak dapat dijalankan pada staging. Instalasi lama tetap utuh."
+    }
+
+    # Generate and validate Apache configuration against staging paths.
+    $apacheInstallScript = Join-Path $stage "deploy\windows\install.ps1"
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $apacheInstallScript -PackageRoot $stage
+
+    if ($LASTEXITCODE -ne 0)
+    {
+        throw "Validasi konfigurasi Apache pada staging gagal. Instalasi lama tetap utuh."
+    }
+
+    Write-Host "Runtime PHP, ekstensi wajib, dan konfigurasi Apache staging berhasil divalidasi."
+
     if (Test-Path -LiteralPath $target)
     {
         if (-not (Test-Path -LiteralPath (Join-Path $target "artisan")))
@@ -120,7 +172,7 @@ try
             throw "Instalasi lama tidak memiliki stop.ps1. Folder lama tidak akan diganti."
         }
 
-        Write-Host "[4/5] Menghentikan hanya proses Aminmart Connector versi lama..."
+        Write-Host "[5/6] Menghentikan hanya proses Aminmart Connector versi lama..."
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $oldStop -PackageRoot $target
 
         if ($LASTEXITCODE -ne 0)
@@ -172,7 +224,7 @@ try
         throw
     }
 
-    Write-Host "[5/5] Paket produksi berhasil disiapkan."
+    Write-Host "[6/6] Paket produksi berhasil disiapkan."
     Write-Host "Folder instalasi: $target"
     Write-Host "Versi paket     : $($release.tag_name)"
     Write-Host "SHA-256         : $actualHash"
