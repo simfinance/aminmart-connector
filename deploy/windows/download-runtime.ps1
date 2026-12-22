@@ -4,6 +4,17 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+if (-not [Environment]::Is64BitOperatingSystem)
+{
+    throw "Aminmart Connector membutuhkan Windows 64-bit."
+}
+
+$osVersion = [Environment]::OSVersion.Version
+if ($osVersion.Major -lt 10)
+{
+    throw "Versi Windows ini tidak didukung oleh runtime Apache/PHP yang dipaketkan. Diperlukan Windows 10 atau Windows Server 2016 ke atas."
+}
+
 $root = [System.IO.Path]::GetFullPath($PackageRoot)
 $runtimeRoot = Join-Path $root "runtime"
 $apacheRoot = Join-Path $runtimeRoot "apache"
