@@ -54,7 +54,7 @@ if not exist "%START_BAT%" (
 if not exist "%APP_ROOT%\logs" mkdir "%APP_ROOT%\logs"
 
 echo [1/5] Mengunduh patch perintah indexing resmi...
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/simfinance/aminmart-connector/main/routes/console.php' -OutFile '%ROUTE_TEMP%'; $content = Get-Content -Raw -LiteralPath '%ROUTE_TEMP%'; if ($content -notmatch \"aminmart:index\") { throw 'Patch tidak memuat perintah aminmart:index.' }"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/simfinance/aminmart-connector/main/routes/console.php' -OutFile '%ROUTE_TEMP%'; $content = Get-Content -Raw -LiteralPath '%ROUTE_TEMP%'; if ($content -notmatch 'aminmart:index') { throw 'Patch tidak memuat perintah aminmart:index.' }"
 if errorlevel 1 (
     echo [GAGAL] Patch indexing tidak dapat diunduh atau divalidasi.
     del "%ROUTE_TEMP%" >nul 2>&1
