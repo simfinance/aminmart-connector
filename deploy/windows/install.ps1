@@ -90,25 +90,55 @@ if (-not (Test-Path $apacheRoot -PathType Container))
     throw "ServerRoot Apache tidak ditemukan: $apacheRoot"
 }
 
+$diagnosticPath = Join-Path $logsRoot "apache-config-test.log"
 $previousErrorActionPreference = $ErrorActionPreference
+$apacheOutput = @()
+$apacheExitCode = -1
+
 try
 {
-    # Apache writes "Syntax OK" to stderr on some Windows PowerShell versions.
-    # Do not treat that diagnostic stream as a terminating PowerShell error.
+    # Apache may write useful diagnostics to stderr on Windows.
+    # Capture both streams and preserve the native process exit code.
     $ErrorActionPreference = "Continue"
-    $apacheOutput = & $httpd -d $apacheRoot -f $configPath -t 2>&1
+    $apacheOutput = @(& $httpd -d $apacheRoot -f $configPath -t 2>&1)
     $apacheExitCode = $LASTEXITCODE
+}
+catch
+{
+    $apacheOutput += $_.Exception.Message
 }
 finally
 {
     $ErrorActionPreference = $previousErrorActionPreference
 }
 
-$apacheOutput | ForEach-Object { Write-Host $_ }
+$diagnosticLines = @(
+    "Tanggal: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
+    "Apache: $httpd"
+    "Config: $configPath"
+    "Exit code: $apacheExitCode"
+    ""
+)
+
+$diagnosticLines += @($apacheOutput | ForEach-Object { [string]$_ })
+Set-Content -LiteralPath $diagnosticPath -Value $diagnosticLines -Encoding UTF8
+
+Write-Host ""
+Write-Host "Hasil pemeriksaan Apache:"
+if ($apacheOutput.Count -gt 0)
+{
+    $apacheOutput | ForEach-Object { Write-Host ([string]$_) }
+}
+else
+{
+    Write-Host "Apache tidak menghasilkan pesan diagnostik."
+}
 
 if ($apacheExitCode -ne 0)
 {
-    throw "Validasi konfigurasi Apache gagal. Jika semua file modul tersedia tetapi muncul pesan 'The specified module could not be found', pasang atau perbaiki Microsoft Visual C++ Redistributable x64 terbaru, lalu jalankan ulang installer."
+    Write-Host ""
+    Write-Host "Log diagnostik tersimpan di: $diagnosticPath"
+    throw "Validasi Apache gagal dengan exit code $apacheExitCode. Log lengkap: $diagnosticPath"
 }
 
 Write-Host ""
