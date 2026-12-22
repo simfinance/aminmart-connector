@@ -425,3 +425,28 @@ Folder simulasi dihapus setelah pemeriksaan berhasil. Pengujian ini tidak menyen
 **Error baru:** belum ada error runtime yang dilaporkan. Build workflow untuk perubahan ini masih perlu diverifikasi.
 
 **Pengujian:** belum diuji pada Windows server aktual. Perlu memastikan jalur normal tidak meminta input dan jalur alternatif hanya muncul ketika file default tidak ditemukan.
+
+
+### 19. Auto-start layanan setelah instalasi berhasil
+
+**Permintaan pengguna (22 Desember 2026):** setelah instalasi selesai dan berhasil, Aminmart Connector langsung dijalankan otomatis tanpa pengguna perlu menjalankan `start.bat` secara manual.
+
+**Temuan sebelum perubahan:**
+- `deploy/windows/INSTALL-AMINMART.bat` hanya menyiapkan konfigurasi Apache lalu menampilkan instruksi untuk menjalankan `start.bat` secara manual.
+- `deploy/windows/start.bat` masih memiliki perintah `pause`, sehingga tidak cocok dipanggil dari alur instalasi otomatis.
+- `deploy/windows/install.bat` juga memiliki `pause` yang dapat menahan alur installer.
+
+**Perubahan:**
+- `deploy/windows/INSTALL-AMINMART.bat`: setelah konfigurasi Apache berhasil divalidasi, panggil `deploy/windows/start.bat` otomatis. Jika startup mengembalikan exit code gagal, installer masuk ke jalur gagal agar installer utama dapat menjalankan recovery.
+- Ubah penanda tahapan installer dari 4 menjadi 5 tahap untuk memasukkan proses startup.
+- `deploy/windows/start.bat`: hapus seluruh `pause`; teruskan exit code dari `start.ps1` ke pemanggil.
+- `deploy/windows/install.bat`: hapus `pause` agar konfigurasi Apache tidak menunggu input keyboard.
+
+**Verifikasi yang dilakukan pada kode:** alur batch kini memanggil startup setelah validasi konfigurasi dan memeriksa exit code. Skrip `start.ps1` yang sudah ada memulai PHP FastCGI dan Apache sebagai proses milik Aminmart Connector, lalu memeriksa proses/PID.
+
+**Batas pengujian:** perubahan belum diuji pada Windows Server pengguna. Pemeriksaan startup yang ada memverifikasi proses dan PID, bukan melakukan HTTP health-check ke endpoint Laravel. Build GitHub Actions untuk commit perubahan ini masih harus diperiksa. Jangan menyatakan layanan terbukti dapat diakses hanya berdasarkan pemanggilan skrip.
+
+**Commit:**
+- Installer memanggil startup otomatis: `197b0af347c483ec1179b568f29b518eb5bcaad6`
+- Hapus pause pada startup: `5017bbc47f58e0345d9e252a9289aab2147c9240`
+- Hapus pause pada konfigurasi Apache: `3bd6d79e6981ddd543491f3b11f9a6d404336dbb`
