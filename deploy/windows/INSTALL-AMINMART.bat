@@ -49,6 +49,27 @@ if errorlevel 1 goto :failed
 
 set "SOURCE_PATH=C:\xampp\mysql\data\INVENTORY"
 
+if not exist "%SOURCE_PATH%\djual.frm" (
+    echo.
+    echo [PERINGATAN] File djual.frm tidak ditemukan di lokasi default:
+    echo %SOURCE_PATH%
+    echo.
+    set "SOURCE_PATH="
+    set /p "SOURCE_PATH=Masukkan lokasi folder MyISAM alternatif: "
+
+    if not defined SOURCE_PATH (
+        echo [GAGAL] Lokasi folder MyISAM alternatif belum diisi.
+        goto :failed
+    )
+)
+
+if not exist "%SOURCE_PATH%\djual.frm" (
+    echo.
+    echo [GAGAL] File djual.frm tidak ditemukan di:
+    echo %SOURCE_PATH%
+    goto :failed
+)
+
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%TARGET%\deploy\windows\configure-environment.ps1" -SourcePath "%SOURCE_PATH%" -ProjectRoot "%TARGET%"
 if errorlevel 1 goto :failed
 
