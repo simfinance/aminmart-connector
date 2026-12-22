@@ -450,3 +450,33 @@ Folder simulasi dihapus setelah pemeriksaan berhasil. Pengujian ini tidak menyen
 - Installer memanggil startup otomatis: `197b0af347c483ec1179b568f29b518eb5bcaad6`
 - Hapus pause pada startup: `5017bbc47f58e0345d9e252a9289aab2147c9240`
 - Hapus pause pada konfigurasi Apache: `3bd6d79e6981ddd543491f3b11f9a6d404336dbb`
+
+
+### 20. Perintah indexing melalui PHP CLI dan script perbaikan satu kali jalan — implementasi awal
+
+**Permintaan pengguna:** menyediakan satu script yang dapat dijalankan admin server untuk mengatasi timeout indexing tanpa instalasi ulang, tanpa mengedit kode secara manual, dan tanpa mengubah data POS.
+
+**Perubahan yang diterapkan:**
+
+- routes/console.php: menambahkan perintah Artisan aminmart:index. Perintah membaca definisi tabel djual, lalu memanggil service index yang sudah ada. Jika index valid, perintah selesai tanpa membangun ulang; jika belum tersedia, proses pembangunan berjalan melalui PHP CLI sehingga tidak terikat timeout HTTP.
+- FIX_AMINMART_INDEXING.bat: script mandiri yang mendeteksi instalasi tetap di C:\AminmartConnector, memeriksa file aplikasi/runtime, mengunduh routes/console.php terbaru dari GitHub, memvalidasi keberadaan perintah aminmart:index, menghentikan layanan Aminmart Connector, menyimpan backup file route, menerapkan route baru, menjalankan indexing melalui PHP CLI, lalu mencoba menyalakan kembali layanan.
+- Log proses indexing disimpan di C:\AminmartConnector\logs\index-build-manual.log.
+- Backup route disimpan sebagai routes\console.php.before-index-update.
+- Tidak ada perintah yang menulis, menghapus, atau memindahkan file .frm, .MYD, atau .MYI sumber POS.
+
+**Commit terkait:**
+- Perintah Artisan indexing: 84f3dd2c95b486ab6100f7e318e0d6334a579e9f
+- Script satu kali jalan: 477f96720b4b2eca8bbe30a5737db9a3f0147ac1
+- Script menerapkan patch route otomatis: cc7b9e6dc33a46deb8365b121b5affcc803b5afc
+- Koreksi validasi PowerShell: 7631d52e881c73c21a55673544655e02117072f4
+- Koreksi return code command: 673fe764e01a2396aa14a7f6dbb09776ce8a89bc
+
+**Batasan penting:**
+- Implementasi ini memindahkan pembangunan index ke PHP CLI agar tidak terikat timeout HTTP. Ini belum menambahkan checkpoint/resume; jika proses CLI dihentikan sebelum selesai, proses berikutnya masih dapat membangun index dari awal.
+- Proses indexing masih mengandalkan sumber POS stabil. Perubahan file sumber selama indexing menyebabkan build ditolak dan index tidak diterbitkan.
+- Script menargetkan lokasi tetap C:\AminmartConnector, sesuai lokasi instalasi yang diminta. Jika instalasi aktual berada di drive/folder lain, script akan berhenti dan tidak meminta input manual.
+- Script mengunduh file route melalui HTTPS dari branch main. Backup route dibuat sebelum file diganti. Jika route lokal memiliki perubahan khusus, backup perlu dipertahankan untuk pemulihan.
+- Script belum diuji pada Windows server pengguna. Build GitHub Actions tidak membuktikan indexing terhadap data POS aktual berhasil.
+
+**Hasil pengujian:** belum diverifikasi. Perlu menjalankan CI untuk memastikan command dan paket tetap valid, lalu uji script pada server dengan data POS yang aman/stabil.
+
